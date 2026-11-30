@@ -498,7 +498,11 @@ article.event[data-kind="live"]::before { border-color: var(--green); background
   padding-top: 2px;
   user-select: none;
 }
-.ev-v { color: var(--ink); }
+.ev-v {
+  color: var(--ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .ev-v p { margin: 0 0 6px; }
 .ev-v p:last-child { margin-bottom: 0; }
 .ev-v ul { margin: 2px 0 6px; padding-left: 18px; }
@@ -518,6 +522,7 @@ code {
   padding: 1px 5px;
   border-radius: 4px;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 .num {
   font-family: var(--font-mono);
@@ -535,7 +540,9 @@ code {
   padding: 6px 10px;
   margin: 6px 0;
   border-radius: 0 5px 5px 0;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   white-space: nowrap;
 }
 
@@ -610,6 +617,99 @@ footer {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* Mobile & Touch Responsiveness */
+html { -webkit-text-size-adjust: 100%; }
+.snap-body,
+.phase-nav { -webkit-overflow-scrolling: touch; }
+
+@media (max-width: 720px) {
+  .toolbar {
+    position: static;
+    backdrop-filter: none;
+    background: transparent;
+    padding: 6px 0 10px;
+    margin-bottom: 16px;
+  }
+  section.phase { scroll-margin-top: 14px; }
+  .filter-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .filter-group {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .filter-group::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto;
+    padding: 5px 11px;
+    font-size: 12.5px;
+  }
+  .search-box { width: 100%; }
+  .search-box input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    font-size: 16px;
+    padding: 6px 10px;
+  }
+}
+
+@media (max-width: 600px) {
+  body { font-size: 14px; line-height: 1.62; }
+  .wrap {
+    padding: 16px max(12px, env(safe-area-inset-right)) 56px max(12px, env(safe-area-inset-left));
+  }
+  h1 { font-size: 21px; }
+  .subtitle { font-size: 13px; }
+  .btn {
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+  .meta-strip {
+    gap: 5px 12px;
+    font-size: 11.5px;
+  }
+  .phase-head {
+    padding: 8px 11px;
+  }
+  .phase-head h2 { font-size: 16px; }
+  .phase-summary { margin: -4px 0 12px 10px; font-size: 12.5px; }
+  .rail { padding-left: 14px; }
+  .rail::before { left: 4px; }
+  article.event {
+    padding: 11px 12px;
+    margin-bottom: 10px;
+  }
+  article.event::before {
+    left: -14px;
+    top: 15px;
+    width: 8px;
+    height: 8px;
+  }
+  .ev-title { font-size: 14.5px; }
+  .ev-k {
+    margin-top: 4px;
+    padding-top: 0;
+    font-size: 11.5px;
+  }
+  .ev-grid { gap: 2px; font-size: 13.5px; }
+  .formula { font-size: 11.8px; padding: 6px 8px; }
+  table.mini {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+    font-size: 12px;
+  }
+  table.mini th, table.mini td { padding: 5px 7px; }
+  .src-ref { overflow-wrap: anywhere; font-size: 11px; }
 }
 </style>
 </head>
