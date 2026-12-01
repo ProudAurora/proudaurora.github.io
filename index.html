@@ -212,7 +212,8 @@
       grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
       align-items: center;
       gap: 32px;
-      padding: 72px 0 68px;
+      padding-top: 72px;
+      padding-bottom: 68px;
     }
     .hero-kicker {
       display: inline-flex;
@@ -335,7 +336,8 @@
 
     /* ================= Page Index Section ================= */
     .index-section {
-      padding: 52px 0 84px;
+      padding-top: 52px;
+      padding-bottom: 84px;
       scroll-margin-top: 76px;
     }
     .index-head {
@@ -634,11 +636,15 @@
 
     /* ================= Tablet & Mobile Adaptation ================= */
     @media (max-width: 860px) {
-      .container { padding: 0 22px; }
+      .container {
+        padding-left: 22px;
+        padding-right: 22px;
+      }
       .hero {
         grid-template-columns: 1fr;
         gap: 20px;
-        padding: 40px 0 44px;
+        padding-top: 40px;
+        padding-bottom: 44px;
       }
       .hero-visual {
         height: 210px;
@@ -649,8 +655,8 @@
 
     @media (max-width: 640px) {
       .container {
-        padding-left: max(16px, env(safe-area-inset-left));
-        padding-right: max(16px, env(safe-area-inset-right));
+        padding-left: max(18px, env(safe-area-inset-left));
+        padding-right: max(18px, env(safe-area-inset-right));
       }
       .header-inner { height: 58px; }
       .brand { font-size: 15.5px; gap: 9px; }
@@ -661,7 +667,8 @@
       .icon-btn { width: 36px; height: 36px; }
 
       .hero {
-        padding: 24px 0 34px;
+        padding-top: 20px;
+        padding-bottom: 34px;
         gap: 14px;
       }
       .hero-visual {
@@ -692,7 +699,8 @@
       }
 
       .index-section {
-        padding: 36px 0 56px;
+        padding-top: 34px;
+        padding-bottom: 56px;
         scroll-margin-top: 64px;
       }
       .index-head {
@@ -715,22 +723,26 @@
         gap: 0;
       }
       .tabs {
-        gap: 18px;
-        padding-right: 12px;
+        gap: 14px;
+        padding-right: 4px;
       }
       .tab-btn {
-        font-size: 14px;
-        padding: 10px 2px 11px;
+        font-size: 13.5px;
+        padding: 10px 0 11px;
       }
       .index-counter { display: none; }
 
       .page-row {
-        grid-template-columns: 28px minmax(0, 1fr);
+        grid-template-columns: 26px minmax(0, 1fr);
         grid-template-rows: auto auto;
         align-items: start;
         gap: 10px 12px;
-        padding: 16px 8px;
-        margin: 0 -8px;
+        padding: 16px 0;
+        margin: 0;
+        border-radius: 0;
+      }
+      a.page-row:hover {
+        background: transparent;
       }
       .pixel-icon {
         width: 26px;
@@ -1160,20 +1172,19 @@
         const { u, v } = points[i];
         const phase = u + t * 0.35;
 
-        // 3D 扭转无穷大（Lemniscate / 莫比乌斯丝带）中心线
+        // 3D 丝滑莫比乌斯无穷大丝带（单次 180° 平滑扭转，无折缝）
         const sinU = Math.sin(phase);
         const cosU = Math.cos(phase);
         const denom = 1 + sinU * sinU;
 
-        const x0 = (1.28 * cosU) / denom;
-        const y0 = (1.18 * sinU * cosU) / denom;
-        const z0 = 0.26 * Math.sin(phase * 2);
+        const x0 = (1.30 * cosU) / denom;
+        const y0 = (1.16 * sinU * cosU) / denom;
+        const z0 = 0.28 * sinU;
 
-        // 丝带扭转截面偏移
-        const twist = phase * 1.5;
-        const nx = Math.cos(twist) * 0.18;
-        const ny = Math.cos(twist) * 0.92;
-        const nz = Math.sin(twist) * 0.92;
+        const halfTwist = phase * 0.5 + 0.35;
+        const nx = 0.18 * Math.sin(halfTwist);
+        const ny = Math.cos(halfTwist) * 0.92;
+        const nz = Math.sin(halfTwist) * 0.92;
 
         let x = x0 + v * ribbonW * nx;
         let y = y0 + v * ribbonW * ny;
