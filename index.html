@@ -306,11 +306,11 @@
       background: var(--sage);
     }
 
-    /* Interactive 3D Pixel Möbius Ribbon Canvas */
+    /* Interactive 3D Dot Möbius Ribbon Canvas */
     .hero-visual {
       position: relative;
       width: 100%;
-      height: 290px;
+      height: 310px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -672,7 +672,7 @@
         gap: 14px;
       }
       .hero-visual {
-        height: 168px;
+        height: 196px;
       }
       .visual-caption { display: none; }
       .hero-kicker {
@@ -829,9 +829,9 @@
           </div>
         </div>
 
-        <div class="hero-visual" aria-label="像素莫比乌斯动态图形">
+        <div class="hero-visual" aria-label="圆点莫比乌斯动态图形">
           <canvas id="ribbonCanvas"></canvas>
-          <span class="visual-caption">möbius.grid · interactive</span>
+          <span class="visual-caption">möbius.dots · interactive</span>
         </div>
       </div>
     </section>
@@ -1097,7 +1097,7 @@
     renderList();
 
     /* ==============================================================
-     * 4. Hero 3D 像素莫比乌斯 / 无限丝带动态画布（HiDPI + 轻交互）
+     * 4. Hero 3D 圆点莫比乌斯 / 无限丝带动态画布（安全包围盒永不裁切）
      * ============================================================== */
     const canvas = document.getElementById("ribbonCanvas");
     const ctx = canvas.getContext("2d");
@@ -1114,6 +1114,10 @@
     // 预生成丝带表面参数采样点（u 沿无限曲线，v 沿带宽方向）
     const U_STEPS = 108;
     const V_STEPS = 9;
+    const RIBBON_W = 0.34;
+    const ROT_Z = -0.22;
+    const COS_Z = Math.cos(ROT_Z);
+    const SIN_Z = Math.sin(ROT_Z);
     const points = [];
     for (let iu = 0; iu < U_STEPS; iu++) {
       const u = (iu / U_STEPS) * Math.PI * 2;
@@ -1122,6 +1126,62 @@
         points.push({ u, v });
       }
     }
+
+    function projectNormalized(phase, v, cosX, sinX, cosY, sinY) {
+      const sinU = Math.sin(phase);
+      const cosU = Math.cos(phase);
+      const denom = 1 + sinU * sinU;
+
+      const x0 = (1.30 * cosU) / denom;
+      const y0 = (1.16 * sinU * cosU) / denom;
+      const z0 = 0.28 * sinU;
+
+      const halfTwist = phase * 0.5 + 0.35;
+      const nx = 0.18 * Math.sin(halfTwist);
+      const ny = Math.cos(halfTwist) * 0.92;
+      const nz = Math.sin(halfTwist) * 0.92;
+
+      const x = x0 + v * RIBBON_W * nx;
+      const y = y0 + v * RIBBON_W * ny;
+      const z = z0 + v * RIBBON_W * nz;
+
+      // 依次绕 Z / Y / X 旋转
+      const x1 = x * COS_Z - y * SIN_Z;
+      const y1 = x * SIN_Z + y * COS_Z;
+      const z1 = z;
+
+      const x2 = x1 * cosY + z1 * sinY;
+      const y2 = y1;
+      const z2 = -x1 * sinY + z1 * cosY;
+
+      const x3 = x2;
+      const y3 = y2 * cosX - z2 * sinX;
+      const z3 = y2 * sinX + z2 * cosX;
+
+      const persp = 3.2 / (3.2 - z3);
+      return { px: x3 * persp, py: y3 * persp, z: z3 };
+    }
+
+    // 启动时预计算全部旋转与悬停极值下的最大投影包络，保证全周期永不越界切割
+    let maxAbsX = 1.0;
+    let maxAbsY = 1.0;
+    (function computeSafeEnvelope() {
+      const rotXs = [-0.02, 0.28, 0.58];
+      const rotYs = [-0.76, -0.32, 0.12];
+      for (const rx of rotXs) {
+        const cx = Math.cos(rx), sx = Math.sin(rx);
+        for (const ry of rotYs) {
+          const cy = Math.cos(ry), sy = Math.sin(ry);
+          for (let i = 0; i < points.length; i++) {
+            const p = projectNormalized(points[i].u, points[i].v, cx, sx, cy, sy);
+            const ax = Math.abs(p.px);
+            const ay = Math.abs(p.py);
+            if (ax > maxAbsX) maxAbsX = ax;
+            if (ay > maxAbsY) maxAbsY = ay;
+          }
+        }
+      }
+    })();
 
     function resizeCanvas() {
       const rect = canvas.getBoundingClientRect();
@@ -1151,17 +1211,19 @@
       smoothX += (pointerX - smoothX) * 0.06;
       smoothY += (pointerY - smoothY) * 0.06;
 
-      // 旋转角度（保持优雅倾斜的 ∞ 构图）
+      // 旋转角度（保持优雅倾斜的 ∞ 构图，受安全包络严格约束）
       const rotY = -0.32 + Math.sin(t) * 0.16 + smoothX * 0.28;
       const rotX = 0.28 + Math.cos(t * 0.8) * 0.08 - smoothY * 0.22;
-      const rotZ = -0.22;
 
       const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
       const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
-      const cosZ = Math.cos(rotZ), sinZ = Math.sin(rotZ);
 
-      const scale = Math.min(cw * 0.38, ch * 0.64);
-      const ribbonW = 0.34;
+      // 预留 16px 四周安全边距，彻底避免旋转或悬停时被画布边缘裁切
+      const pad = 16;
+      const scale = Math.max(
+        1,
+        Math.min((cw * 0.5 - pad) / maxAbsX, (ch * 0.5 - pad) / maxAbsY)
+      );
       const cx = cw * 0.5;
       const cy = ch * 0.5;
       const isDark = currentTheme === "dark";
@@ -1170,58 +1232,25 @@
 
       for (let i = 0; i < points.length; i++) {
         const { u, v } = points[i];
-        const phase = u + t * 0.35;
-
-        // 3D 丝滑莫比乌斯无穷大丝带（单次 180° 平滑扭转，无折缝）
-        const sinU = Math.sin(phase);
-        const cosU = Math.cos(phase);
-        const denom = 1 + sinU * sinU;
-
-        const x0 = (1.30 * cosU) / denom;
-        const y0 = (1.16 * sinU * cosU) / denom;
-        const z0 = 0.28 * sinU;
-
-        const halfTwist = phase * 0.5 + 0.35;
-        const nx = 0.18 * Math.sin(halfTwist);
-        const ny = Math.cos(halfTwist) * 0.92;
-        const nz = Math.sin(halfTwist) * 0.92;
-
-        let x = x0 + v * ribbonW * nx;
-        let y = y0 + v * ribbonW * ny;
-        let z = z0 + v * ribbonW * nz;
-
-        // 依次绕 Z / Y / X 旋转
-        let x1 = x * cosZ - y * sinZ;
-        let y1 = x * sinZ + y * cosZ;
-        let z1 = z;
-
-        let x2 = x1 * cosY + z1 * sinY;
-        let y2 = y1;
-        let z2 = -x1 * sinY + z1 * cosY;
-
-        let x3 = x2;
-        let y3 = y2 * cosX - z2 * sinX;
-        let z3 = y2 * sinX + z2 * cosX;
-
-        const persp = 3.2 / (3.2 - z3);
+        const proj = projectNormalized(u + t * 0.35, v, cosX, sinX, cosY, sinY);
         projected[i] = {
-          sx: cx + x3 * scale * persp,
-          sy: cy + y3 * scale * persp,
-          z: z3,
-          v,
-          persp
+          sx: cx + proj.px * scale,
+          sy: cy + proj.py * scale,
+          z: proj.z,
+          v
         };
       }
 
       // 按深度从远到近排序
       projected.sort((a, b) => a.z - b.z);
 
+      const dotScale = cw < 360 ? 0.86 : 1;
       for (let i = 0; i < projected.length; i++) {
         const p = projected[i];
         const depthNorm = Math.max(0, Math.min(1, (p.z + 1.05) / 2.1));
         const edgeFade = 1 - Math.abs(p.v) * 0.22;
         const alpha = (0.16 + depthNorm * 0.78) * edgeFade;
-        const size = Math.max(1.8, (1.9 + depthNorm * 2.35) * (cw < 360 ? 0.85 : 1));
+        const radius = Math.max(1.0, (1.1 + depthNorm * 1.45) * dotScale);
 
         // 从灰绿到炭灰的柔和阶调（浅色/深色主题自适应）
         let r, g, b;
@@ -1230,7 +1259,6 @@
           g = Math.round(145 + depthNorm * 68);
           b = Math.round(118 + depthNorm * 62);
         } else {
-          // 远端偏浅灰绿，近端偏深鼠尾草/石墨灰
           const tone = 1 - depthNorm;
           r = Math.round(62 + tone * 98);
           g = Math.round(80 + tone * 96);
@@ -1238,7 +1266,9 @@
         }
 
         ctx.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
-        ctx.fillRect(p.sx - size * 0.5, p.sy - size * 0.5, size, size);
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, radius, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       if (!prefersReduced) {
