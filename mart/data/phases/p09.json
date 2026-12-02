@@ -1,11 +1,11 @@
 {
   "id": "p9",
   "num": "09",
-  "navLabel": "11-27～30 WebShop深挖",
+  "navLabel": "11-27～12-02 WebShop深挖",
   "color": "amber",
-  "title": "阶段九｜WebShop 官方 b16 滑铁卢 → 7 轮深挖、Group-Relative 与 Dr. GRPO 演进",
-  "dates": "2026-11-27 ～ 2026-11-30 22:34（进行中）",
-  "summary": "把 Plan 1 迁移到 WebShop 官方 b16 (ppo_mb=64) 时意外落后 GiGPO，展开系统性受控排查，逐一排除格式惩罚、优化器与 mini-batch，最终定位到跨组偏差与组内 std 放大问题。",
+  "title": "阶段九｜WebShop 官方 b16 滑铁卢 → 离线重放审计、EV 自适应退火与混合 GAE 演进",
+  "dates": "2026-11-27 ～ 2026-12-02 16:39（进行中）",
+  "summary": "把 Plan 1 迁移到 WebShop 官方 b16 (ppo_mb=64) 意外落后 GiGPO 后展开系统性排查：先定位跨组偏差与全成功组方差，再通过 4 种子离线重放审计与干净锚点实验揪出固定 γ_fuse=1.0 后期截断飙升，最终推出 EV 门控自适应退火（EV10 3 种子均值 71.18%）并向 EV+GAE(0.6) 推进。",
   "events": [
     {
       "id": "p9-e1",
@@ -209,17 +209,16 @@
     },
     {
       "id": "p9-e5",
-      "date": "11-30 19:35 ～ 22:34",
-      "title": "【正在运行】Dr. GRPO 常数缩放 + 组内同时间步 <code>(g,t)</code> 去均值 MART",
+      "date": "11-30 19:35 ～ 12-01 01:49",
+      "title": "Dr. GRPO 常数缩放 + 组内同时间步 <code>(g,t)</code> 去均值 MART（150 步收口）",
       "scopes": [
         "webshop",
         "arch"
       ],
-      "kind": "live",
+      "kind": "exp",
       "tags": [
         {
-          "label": "GPU 0–3 运行中",
-          "tone": "green"
+          "label": "常数缩放"
         },
         {
           "label": "WebShop"
@@ -240,14 +239,18 @@
           ]
         },
         {
-          "label": "22:34 实时进度",
+          "label": "150 步收口结果",
           "blocks": [
             {
               "type": "list",
               "items": [
-                "<code>s0</code>（GPU 0–1）：已至 <b>step 69/150</b>，val@65 SR <span class=\"num\">42.19%</span> / TaskScore <span class=\"num\">0.6841</span>（呈稳步爬升：@55 28.9% → @60 35.2% → @65 42.2%），<code>gauc=0.703</code>, <code>valid=97.5%</code>。",
-                "<code>s1</code>（GPU 2–3）：已至 <b>step 70/150</b>，val@70 SR <span class=\"num-good\">64.84%</span> / TaskScore <span class=\"num-good\">0.7914</span>（@60 50.0% → @65 55.5% → @70 64.8%），<code>gauc=0.820</code>, <code>auc=0.931</code>, <code>valid=99.7%</code>，走势强劲！"
+                "<code>s0</code>：线上 val 130–150 均 <span class=\"num\">56.56%</span> / Score <span class=\"num\">0.648</span>（峰 @120 <code>62.50% / 0.728</code>，@150 <code>60.2%</code>），末期熵仍高达 <span class=\"num-bad\">1.39</span>、KL <code>0.310</code>。",
+                "<code>s1</code>：线上 val 130–150 均 <span class=\"num\">66.72%</span> / Score <span class=\"num\">0.772</span>（峰 @90 <code>68.75% / 0.823</code>，@150 <code>68.8%</code>），KL <code>0.317</code>。"
               ]
+            },
+            {
+              "type": "p",
+              "html": "结论：常数缩放虽在 s1 上表现稳健，但未能追上 <code>GrpG80</code> s0 高位，且后期策略 KL 偏高（<code>~0.31</code>），促使转入优化器漂移排查与离线信用重放审计。"
             }
           ]
         }
@@ -255,6 +258,287 @@
       "sources": [
         "tierD/wave_web_15b_b16_mart_drgrpo_2seeds.sh",
         "tierD/logs/web_15b16martP1DrGrpoGt_s{0,1}.metrics.jsonl"
+      ]
+    },
+    {
+      "id": "p9-e6",
+      "date": "12-01 01:04 ～ 13:59",
+      "title": "Plan B 稳定性消融 + <code>GrpG80</code> 4 种子 CPU 离线信用重放审计",
+      "scopes": [
+        "webshop",
+        "arch"
+      ],
+      "kind": "pivot",
+      "tags": [
+        {
+          "label": "离线重放审计",
+          "tone": "amber"
+        },
+        {
+          "label": "消融"
+        },
+        {
+          "label": "WebShop"
+        }
+      ],
+      "rows": [
+        {
+          "label": "Plan B 消融",
+          "html": "测试关掉 <code>vtok_fuse_lr_comp</code>（不再 ×√2 放大骨干 lr）并加 <code>vtok_kl_coef=0.05</code>：<code>PlanB</code> 将 KL 压至 <code>0.14–0.16</code>，但 130–150 线上均 SR 仅 <code>67.03%</code>（s0，峰 @145 <code>70.31% / .904</code>）/ <code>60.94%</code>（s1）；单关 <code>lr_comp</code> 的 <code>NoComp_s0</code> 仅 <code>61.72%</code>（149 步停），加二分类 CE 的 <code>NoCompBin_s0</code> 仅 <code>58.33%</code>（142 步停），均未超越 <code>GG0</code>。"
+        },
+        {
+          "label": "CPU 重放审计",
+          "blocks": [
+            {
+              "type": "p",
+              "html": "对 <code>GrpG80</code> 4 种子 step 101–150（<b>3,200 组 / 25,600 轨迹 / 171,425 步</b>）做反事实信用回放（<code>webshop_credit_replay.py</code>），得出 3 项关键定量证据："
+            },
+            {
+              "type": "list",
+              "items": [
+                "<b>全成功组主导步级噪声</b>：全成功组占总步级优势绝对质量 <span class=\"num-warn\">44.98%</span>，其中 <span class=\"num-bad\">77.31%</span> 的平方方差来自不同时间步 <code>t</code> 间的均值差（共享时间步可消除 <code>75.17%</code>）；每 batch 中位数仅 <code>5</code> 个混合组（32 个 batch ≤3 组）。",
+                "<b>多步 GAE 远胜单步 TD</b>：在 475 个相同观测前缀分叉处，实际 <code>GAE(0.8)</code> 给出「胜正 / 败负」达 <span class=\"num-good\">81.96%</span>，而单步反事实 TD(0) 仅 <span class=\"num-bad\">56.05%</span>。",
+                "<b>价值排序判别力可靠</b>：首分叉状态内排序一致性 <span class=\"num\">62.3%</span>（95% CI <code>[60.0%, 64.8%]</code>）、后续分叉 <span class=\"num\">65.3%</span>；同商品买错属性/选项案例中（1199/1199 选项不同，1093 次缺关键属性），买前价值对胜轨迹的排序偏爱达 <span class=\"num-good\">69.7%</span>。"
+              ]
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "tierD/wave_web_15b_b16_mart_grpg80_planb_{2seeds,ablate_s0}.sh",
+        "tierD/diagnostics/webshop_credit_replay.{py,json}"
+      ]
+    },
+    {
+      "id": "p9-e7",
+      "date": "12-01 14:02 ～ 19:49",
+      "title": "2-Arm 干净减法锚点实验：揪出固定 <code>γ_fuse=1.0</code> 后期截断飙升 6×",
+      "scopes": [
+        "webshop",
+        "arch"
+      ],
+      "kind": "pivot",
+      "tags": [
+        {
+          "label": "减法锚点",
+          "tone": "amber"
+        },
+        {
+          "label": "后期干扰",
+          "tone": "red"
+        },
+        {
+          "label": "WebShop"
+        }
+      ],
+      "rows": [
+        {
+          "label": "实验设计",
+          "html": "严格对齐官方 <code>GB0/GIG0</code>（<b><code>stop=None, shuffle=False</code></b>, seed 0），以纯折扣常数 GRPO 作干净底座 <code>A = (G<sub>0</sub>−Ḡ<sub>0</sub>)/0.25 − 0.2·1[invalid]</code>（Arm 1，零 <code>Vtail</code>），对比仅在混合组叠加最简 1-step <code>Vtail</code>（<code>δ<sub>t</sub>/0.25</code>，全成功组静音，固定 <code>vtok_fuse_gamma=1.0</code>，Arm 2）。"
+        },
+        {
+          "label": "现象数据",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "<b>Arm 1 纯折扣常数 GRPO（无 Vtail）</b>：3×128 SR 达 <span class=\"num-good\">61.72 ± 1.56%</span> / Score <code>0.7735</code>（步数 <code>6.65</code>，末 30 步 Clip 仅 <span class=\"num-good\">1.15%</span>，KL <code>0.149</code>），较官方原版 GRPO（<code>48.18%</code>）暴涨 <b>+13.54%</b>。",
+                "<b>Arm 2 同底座 + 固定 <code>γ_fuse=1.0</code> 1-step Vtail</b>：3×128 SR 反跌至 <span class=\"num-bad\">55.73 ± 3.69%</span>（<b>-5.99%</b>）；尽管 Score 更高（<code>0.8103</code>）、步数更短（<code>5.38</code>），但末期熵翻倍（<code>1.14 vs 0.65</code>）、<b>回复截断率飙升 6× 至 <span class=\"num-bad\">7.13%</span></b>！"
+              ]
+            }
+          ]
+        },
+        {
+          "label": "根因定位",
+          "html": "即使 <code>Vtail</code> 前向掩码零干扰、价值已收敛（<code>gauc=0.740, auc=0.914</code>），后期继续以固定 <code>γ_fuse=1.0</code> 向共享骨干注入高幅值价值梯度（<code>vtok_grad_norm ~25.8</code>），仍会在无 <code>stop</code> 条件下破坏 EOS 并拉爆截断率。"
+        }
+      ],
+      "sources": [
+        "tierD/wave_web_15b_b16_anchor_disc_2arms.sh",
+        "tierD/eval_results/W15A_{DISC0,VT0}_step150_3seed.json"
+      ]
+    },
+    {
+      "id": "p9-e8",
+      "date": "12-01 20:37 ～ 12-02 16:19",
+      "title": "提出 EV 门控自适应融合（<code>vtok_fuse_ev_gate</code>）：<code>EV10</code> 3 种子均值跃升至 <code>71.18%</code>",
+      "scopes": [
+        "webshop",
+        "arch"
+      ],
+      "kind": "breakthrough",
+      "tags": [
+        {
+          "label": "核心突破",
+          "tone": "green"
+        },
+        {
+          "label": "自适应退火",
+          "tone": "purple"
+        },
+        {
+          "label": "WebShop"
+        }
+      ],
+      "rows": [
+        {
+          "label": "机制改动",
+          "blocks": [
+            {
+              "type": "p",
+              "html": "在 <code>ray_trainer.py</code> 与 <code>dp_actor.py</code> 实现 <b><code>vtok_fuse_ev_gate</code></b>：每步计算价值预测解释方差 <code>EV = 1 − MSE(v, y)/Var(y)</code> 并做 EMA（<code>0.80</code>），初期保持 <code>γ<sub>eff</sub>=1.0</code> 加速价值拟合，随 EV 趋近 <code>EV<sub>sat</sub>=0.50</code> 线性退火至 <code>γ<sub>min</sub>=0.20</code>，同时动态回落骨干学习率："
+            },
+            {
+              "type": "formula",
+              "html": "γ<sub>eff</sub> = clip(γ · (1 − EMA(EV) / EV<sub>sat</sub>), γ<sub>min</sub>, γ), &nbsp;&nbsp; η<sub>eff</sub> = η<sub>backbone</sub> · √(1 + γ<sub>eff</sub>²) / √(1 + γ²)"
+            }
+          ]
+        },
+        {
+          "label": "多随机种子与消融实测",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "配置（官方 b16, 无 stop, 150 步）",
+                "3×128 SR",
+                "TaskScore",
+                "末 30 步 Clip",
+                "关键发现"
+              ],
+              "rows": [
+                {
+                  "cells": [
+                    "Anchor A：纯折扣常数 GRPO (s0)",
+                    "61.72 ± 1.56%",
+                    "0.7735",
+                    "1.15%",
+                    "干净对照底座（无 Vtail）"
+                  ]
+                },
+                {
+                  "tone": "bad",
+                  "cells": [
+                    "Anchor B：+ 固定 γ=1.0 Vtail (s0)",
+                    "<span class=\"num-bad\">55.73 ± 3.69%</span>",
+                    "0.8103",
+                    "<span class=\"num-bad\">7.13%</span>",
+                    "后期价值梯度过注入拉爆截断（-5.99%）"
+                  ]
+                },
+                {
+                  "cells": [
+                    "<code>EV05</code>：EV 门控 <code>step_w=0.5</code> (s0)",
+                    "53.39 ± 3.93%",
+                    "0.7885",
+                    "0.23%",
+                    "步级权重减半驱动不足（步数 5.11）"
+                  ]
+                },
+                {
+                  "tone": "hl",
+                  "cells": [
+                    "<b><code>EV10</code> (s0)</b>：EV 门控 <code>step_w=1.0</code>",
+                    "<span class=\"num-good\">72.66 ± 6.20%</span>",
+                    "0.7997",
+                    "<span class=\"num-good\">1.32%</span>",
+                    "较 Anchor B <b>+16.93%</b>，净超 GRPO 底座 <b>+10.94%</b>（val@150 82.0%）"
+                  ]
+                },
+                {
+                  "tone": "hl",
+                  "cells": [
+                    "<b><code>EV10</code> (s2)</b>：EV 门控 <code>step_w=1.0</code>",
+                    "<span class=\"num-good\">75.00 ± 2.07%</span>",
+                    "<span class=\"num-good\">0.8429</span>",
+                    "<span class=\"num-warn\">4.73%</span>",
+                    "较 <code>GrpG80</code> s2 (59.90%) 暴涨 <b>+15.10%</b>（val@145 峰 78.9%）"
+                  ]
+                },
+                {
+                  "tone": "hl",
+                  "cells": [
+                    "<b><code>EV10</code> (s3)</b>：EV 门控 <code>step_w=1.0</code>",
+                    "<span class=\"num-good\">65.89 ± 1.63%</span>",
+                    "0.8068",
+                    "1.54%",
+                    "较 <code>GrpG80</code> s3 (62.24% / .745) 全面提升 +3.65%"
+                  ]
+                },
+                {
+                  "cells": [
+                    "<code>EV10</code> (s1, step 91 异常中断)",
+                    "val@90 67.97%",
+                    "0.8052",
+                    "0.09%",
+                    "前 90 步走势极佳但遇 Ray <code>ActorDiedError</code>（无中途 ckpt）"
+                  ]
+                },
+                {
+                  "tone": "bad",
+                  "cells": [
+                    "<code>EV10T15</code> (<code>traj_std=0.15</code>, s0)",
+                    "线上均 65.62%",
+                    "0.7624",
+                    "<span class=\"num-bad\">17.01%</span>",
+                    "轨迹放大 1.67× 致截断失控 → 确认 <code>0.25</code> 更稳"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "p",
+              "html": "<b>阶段性突破</b>：<code>EV10</code> 三完整种子（s0/s2/s3）3×128 均值跃升至 <span class=\"num-good\">71.18%</span>（Score <code>0.8165</code>），较同三粒种子的 <code>GrpG80</code>（<code>66.32%</code>）提升 <b>+4.86%</b> 且跨种子方差显著收敛；同时发现 <code>s2</code> 末期截断仍回升至 <code>4.73%</code>，且单步 TD（<code>λ=0</code>）尚未吸收离线重放证明有效的多步 GAE 收益。"
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "verl-agent/verl/workers/actor/dp_actor.py",
+        "verl-agent/verl/trainer/ppo/ray_trainer.py",
+        "tierD/wave_web_15b_b16_mart_evgate_{2arms,4runs}.sh",
+        "tierD/eval_results/W15M_EV{10,05,12,13}_step150_3seed.json"
+      ]
+    },
+    {
+      "id": "p9-e9",
+      "date": "12-02 16:37 ～ 进行中",
+      "title": "【正在运行】EV 门控 + 混合组 <code>GAE(0.6)</code> 与紧门控消融（<code>EvGae6</code>）",
+      "scopes": [
+        "webshop",
+        "arch"
+      ],
+      "kind": "live",
+      "tags": [
+        {
+          "label": "GPU 2–7 运行中",
+          "tone": "green"
+        },
+        {
+          "label": "WebShop"
+        }
+      ],
+      "rows": [
+        {
+          "label": "改动与实验布局",
+          "blocks": [
+            {
+              "type": "p",
+              "html": "结合「离线重放证实多步 GAE 远胜单步 TD」与「EV 自适应退火压制后期干扰」双重结论，同时将 <code>save_freq</code> 调为 <code>50</code> 防 worker 中断丢 ckpt，在 GPU 2–7 启动 3 路实验："
+            },
+            {
+              "type": "list",
+              "items": [
+                "<b>2a：<code>EvGae6_s0 / s1</code></b>（GPU 2–5）：保持 <code>EV10</code> 干净底座（常数缩放 <code>0.25</code>、全成功组静音、<code>EV<sub>sat</sub>=0.50, γ<sub>min</sub>=0.20</code>），将步级信用从单步 TD 升级为混合组多步 <b><code>GAE(λ=0.6)</code></b>。",
+                "<b>2a+2b：<code>EvGae6Tight_s0</code></b>（GPU 6–7）：叠加更紧的 EV 退火门控（<b><code>EV<sub>sat</sub>=0.35, γ<sub>min</sub>=0.10</code></b>），验证能否彻底压制 <code>s2</code> 类后期截断回升（4.73%）。"
+              ]
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "tierD/wave_web_15b_b16_mart_evgae6_3runs.sh",
+        "tierD/logs/web_15b16martEvGae6*.log"
       ]
     }
   ]
