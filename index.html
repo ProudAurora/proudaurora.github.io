@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>proudsnow傲雪 · 个人空间</title>
   <meta name="description" content="proudsnow傲雪的个人空间：研究时间线、实验记录、论文解读与独立静态页面索引。" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23faf9f5'/%3E%3Cg stroke='%23c96442' stroke-width='1.9' stroke-linecap='round'%3E%3Cline x1='12' y1='4.2' x2='12' y2='19.8'/%3E%3Cline x1='4.2' y1='12' x2='19.8' y2='12'/%3E%3Cline x1='6.5' y1='6.5' x2='17.5' y2='17.5'/%3E%3Cline x1='17.5' y1='6.5' x2='6.5' y2='17.5'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.1' fill='%23faf9f5'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23f6f8fa'/%3E%3Cg fill='none' stroke='%234a6b8a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg%3E%3Cline x1='12' y1='3' x2='12' y2='21'/%3E%3Cpath d='M9.7 5.3 L12 7.5 L14.3 5.3 M9.7 18.7 L12 16.5 L14.3 18.7'/%3E%3C/g%3E%3Cg transform='rotate(60 12 12)'%3E%3Cline x1='12' y1='3' x2='12' y2='21'/%3E%3Cpath d='M9.7 5.3 L12 7.5 L14.3 5.3 M9.7 18.7 L12 16.5 L14.3 18.7'/%3E%3C/g%3E%3Cg transform='rotate(120 12 12)'%3E%3Cline x1='12' y1='3' x2='12' y2='21'/%3E%3Cpath d='M9.7 5.3 L12 7.5 L14.3 5.3 M9.7 18.7 L12 16.5 L14.3 18.7'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%23f6f8fa'/%3E%3C/g%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=Noto+Serif+SC:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
@@ -22,29 +22,29 @@
   <style>
     :root {
       color-scheme: light;
-      /* Claude / Anthropic warm alabaster parchment palette */
-      --bg: #faf9f5;
+      /* Nordic winter frost-paper palette */
+      --bg: #f6f8fa;
       --bg-elev: #ffffff;
-      --bg-soft: #f0eee6;
-      --bg-hover: #f4f1e8;
-      --ink: #141413;
-      --ink-2: #57534e;
-      --ink-3: #87827a;
-      --line: rgba(20, 20, 19, 0.085);
-      --line-strong: rgba(20, 20, 19, 0.17);
+      --bg-soft: #ecf0f5;
+      --bg-hover: #eef2f7;
+      --ink: #161c24;
+      --ink-2: #505b6b;
+      --ink-3: #838f9e;
+      --line: rgba(22, 28, 36, 0.085);
+      --line-strong: rgba(22, 28, 36, 0.165);
 
-      /* Claude signature terracotta / clay accent */
-      --accent: #c96442;
-      --accent-strong: #ae5233;
-      --accent-mid: #d97757;
-      --accent-light: #e7b5a1;
-      --accent-soft: rgba(201, 100, 66, 0.09);
-      --accent-border: rgba(201, 100, 66, 0.26);
+      /* Glacial slate-blue cool accent */
+      --accent: #4a6b8a;
+      --accent-strong: #324e6b;
+      --accent-mid: #6f8fae;
+      --accent-light: #b2c6da;
+      --accent-soft: rgba(74, 107, 138, 0.095);
+      --accent-border: rgba(74, 107, 138, 0.26);
 
-      --dot-grid: rgba(20, 20, 19, 0.042);
-      --hero-glow: rgba(217, 119, 87, 0.085);
-      --shadow-sm: 0 2px 12px rgba(20, 20, 19, 0.045);
-      --shadow-btn: 0 4px 14px rgba(20, 20, 19, 0.11);
+      --dot-grid: rgba(22, 28, 36, 0.042);
+      --hero-glow: rgba(111, 143, 174, 0.105);
+      --shadow-sm: 0 2px 12px rgba(22, 28, 36, 0.045);
+      --shadow-btn: 0 4px 14px rgba(22, 28, 36, 0.12);
 
       --font-serif: "Newsreader", "Iowan Old Style", Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "STZhongsong", serif;
       --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -54,28 +54,28 @@
 
     :root[data-theme="dark"] {
       color-scheme: dark;
-      /* Claude warm obsidian charcoal palette */
-      --bg: #191918;
-      --bg-elev: #22211f;
-      --bg-soft: #2a2926;
-      --bg-hover: #262522;
-      --ink: #f2efe9;
-      --ink-2: #b8b3a9;
-      --ink-3: #847f76;
-      --line: rgba(242, 239, 233, 0.09);
-      --line-strong: rgba(242, 239, 233, 0.19);
+      /* Polar night obsidian-slate palette */
+      --bg: #12161c;
+      --bg-elev: #191f28;
+      --bg-soft: #212935;
+      --bg-hover: #1e2631;
+      --ink: #e8eef5;
+      --ink-2: #a5b2c2;
+      --ink-3: #707e90;
+      --line: rgba(232, 238, 245, 0.09);
+      --line-strong: rgba(232, 238, 245, 0.18);
 
-      --accent: #d97757;
-      --accent-strong: #eb9375;
-      --accent-mid: #c46849;
-      --accent-light: #7c4634;
-      --accent-soft: rgba(217, 119, 87, 0.15);
-      --accent-border: rgba(217, 119, 87, 0.32);
+      --accent: #8bb0d4;
+      --accent-strong: #aecbea;
+      --accent-mid: #688db3;
+      --accent-light: #3c5672;
+      --accent-soft: rgba(139, 176, 212, 0.14);
+      --accent-border: rgba(139, 176, 212, 0.30);
 
-      --dot-grid: rgba(242, 239, 233, 0.04);
-      --hero-glow: rgba(217, 119, 87, 0.09);
-      --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.28);
-      --shadow-btn: 0 4px 16px rgba(0, 0, 0, 0.36);
+      --dot-grid: rgba(232, 238, 245, 0.042);
+      --hero-glow: rgba(139, 176, 212, 0.095);
+      --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.32);
+      --shadow-btn: 0 4px 16px rgba(0, 0, 0, 0.42);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -152,12 +152,12 @@
       flex-shrink: 0;
     }
     .brand-mark svg {
-      width: 20px;
-      height: 20px;
-      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      width: 21px;
+      height: 21px;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .brand:hover .brand-mark svg {
-      transform: rotate(45deg);
+      transform: rotate(60deg);
     }
 
     .nav-right {
@@ -259,10 +259,11 @@
       border-radius: 999px;
       margin-bottom: 24px;
     }
-    .kicker-spark {
-      font-size: 11px;
-      line-height: 1;
+    .kicker-flake {
+      display: inline-flex;
+      align-items: center;
       color: var(--accent);
+      flex-shrink: 0;
     }
     .hero-title {
       margin: 0 0 20px;
@@ -317,7 +318,7 @@
     .cta-primary:hover {
       background: var(--accent-strong);
       border-color: var(--accent-strong);
-      color: #faf9f5;
+      color: var(--bg);
       transform: translateY(-1px);
     }
     .cta-primary:hover .arrow {
@@ -685,9 +686,10 @@
       align-items: center;
       gap: 8px;
     }
-    .footer-spark {
+    .footer-flake {
+      display: inline-flex;
+      align-items: center;
       color: var(--accent);
-      font-size: 11px;
     }
     .footer-links {
       display: flex;
@@ -850,12 +852,20 @@
     <div class="container header-inner">
       <a class="brand" href="#top" aria-label="proudsnow傲雪 主页">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-            <line x1="12" y1="3.2" x2="12" y2="20.8"></line>
-            <line x1="3.2" y1="12" x2="20.8" y2="12"></line>
-            <line x1="5.8" y1="5.8" x2="18.2" y2="18.2"></line>
-            <line x1="18.2" y1="5.8" x2="5.8" y2="18.2"></line>
-            <circle cx="12" cy="12" r="2.2" fill="var(--bg)" stroke="none"></circle>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+            <g>
+              <line x1="12" y1="2.8" x2="12" y2="21.2"></line>
+              <path d="M9.7 5.2 L12 7.4 L14.3 5.2 M9.7 18.8 L12 16.6 L14.3 18.8"></path>
+            </g>
+            <g transform="rotate(60 12 12)">
+              <line x1="12" y1="2.8" x2="12" y2="21.2"></line>
+              <path d="M9.7 5.2 L12 7.4 L14.3 5.2 M9.7 18.8 L12 16.6 L14.3 18.8"></path>
+            </g>
+            <g transform="rotate(120 12 12)">
+              <line x1="12" y1="2.8" x2="12" y2="21.2"></line>
+              <path d="M9.7 5.2 L12 7.4 L14.3 5.2 M9.7 18.8 L12 16.6 L14.3 18.8"></path>
+            </g>
+            <circle cx="12" cy="12" r="1.45" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"></circle>
           </svg>
         </span>
         <span>proudsnow傲雪</span>
@@ -885,7 +895,13 @@
       <div class="container hero">
         <div class="hero-copy">
           <div class="hero-kicker">
-            <span class="kicker-spark" aria-hidden="true">✦</span>
+            <span class="kicker-flake" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <g><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+                <g transform="rotate(60 12 12)"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+                <g transform="rotate(120 12 12)"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+              </svg>
+            </span>
             <span>DIGITAL GARDEN · NOTES &amp; EXPERIMENTS</span>
           </div>
           <h1 class="hero-title">
@@ -943,7 +959,16 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span class="footer-brand"><span class="footer-spark" aria-hidden="true">✦</span>© 2026 proudsnow傲雪 · proudaurora.github.io</span>
+      <span class="footer-brand">
+        <span class="footer-flake" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <g><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+            <g transform="rotate(60 12 12)"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+            <g transform="rotate(120 12 12)"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+          </svg>
+        </span>
+        <span>© 2026 proudsnow傲雪 · proudaurora.github.io</span>
+      </span>
       <div class="footer-links">
         <a href="/mart/">/mart/</a>
         <a href="https://github.com/ProudAurora/proudaurora.github.io" target="_blank" rel="noopener noreferrer">Source</a>
@@ -1001,7 +1026,7 @@
       }
     ];
 
-    /* 5x5 像素矩阵图标库（0=空, 1=浅陶土, 2=中陶土, 3=深陶土） */
+    /* 5x5 像素矩阵图标库（0=空, 1=浅霜蓝, 2=中雾蓝, 3=深冰蓝） */
     const ICON_PATTERNS = {
       timeline: [
         0, 0, 1, 2, 3,
@@ -1333,17 +1358,17 @@
         const alpha = (0.16 + depthNorm * 0.78) * edgeFade;
         const radius = Math.max(1.0, (1.1 + depthNorm * 1.45) * dotScale);
 
-        // 从陶土橘到暖炭石的柔和阶调（浅色羊皮纸 / 深色曜石炭自适应）
+        // 从冰川雾蓝到银白霜雪的清冷阶调（浅色冬雪 / 深色寒夜自适应）
         let r, g, b;
         if (isDark) {
-          r = Math.round(138 + depthNorm * 92);
-          g = Math.round(126 + depthNorm * 22);
-          b = Math.round(114 - depthNorm * 2);
+          r = Math.round(96 + depthNorm * 114);
+          g = Math.round(122 + depthNorm * 106);
+          b = Math.round(152 + depthNorm * 92);
         } else {
           const tone = 1 - depthNorm;
-          r = Math.round(176 + tone * 14);
-          g = Math.round(86 + tone * 88);
-          b = Math.round(56 + tone * 102);
+          r = Math.round(58 + tone * 116);
+          g = Math.round(88 + tone * 98);
+          b = Math.round(118 + tone * 82);
         }
 
         ctx.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
