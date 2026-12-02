@@ -1,0 +1,90 @@
+{
+  "id": "p4",
+  "num": "04",
+  "navLabel": "10-28～11-06 机理与双优雏形",
+  "color": "purple",
+  "title": "阶段四｜机理诊断、复制行 Bug、独立优化器雏形与低 λ 试探",
+  "dates": "2026-10-28 ～ 2026-11-06",
+  "summary": "单种子仅领先 1–2 点未达预期，深入拆解梯度结构、数据管道 Bug 与检索步信用瓶颈。",
+  "events": [
+    {
+      "id": "p4-e1",
+      "date": "10-28",
+      "title": "四连诊断与修复：平局分析、复制行 Bug、梯度正交实测与双优化器雏形",
+      "scopes": [
+        "searchqa",
+        "arch"
+      ],
+      "kind": "bug",
+      "tags": [
+        {
+          "label": "框架 Bug 修复",
+          "tone": "red"
+        },
+        {
+          "label": "双优化器雏形",
+          "tone": "purple"
+        }
+      ],
+      "rows": [
+        {
+          "label": "1. 平局分析",
+          "html": "<code>wave_diag_tie</code> 证实同组完全相同 prompt 仅占 22%（去掉只让 gauc .534→.543），非主因；真正主因是 <code>coef=0.02</code> 价值欠拟合（.579 &lt; 字符串匹配 .614，而 coef=1.0 可达 .655）+ 91% 轨迹只搜 1 次。"
+        },
+        {
+          "label": "2. 复制行 Bug",
+          "html": "发现 verl-agent <code>adjust_batch</code> 为凑 16 倍数随机复制 0–15 行且保留 <code>traj_uid/step_idx</code>，被 <code>_traj_steps</code> 误拼成多余步（价值错位/回报翻倍/图自环，影响 ≤6% 轨迹，<b>10-28 前所有实验均带此 Bug</b>）→ 修复为 <code>_traj_steps</code> 去重 + <code>dup_source</code> 回写，并加 <code>AC_VTOK_DUMP_DIR</code> 离线转储。"
+        },
+        {
+          "label": "3. 梯度实测",
+          "html": "<code>wave_gdiag</code> 测得策略与价值梯度余弦近乎正交（<code>|cos| &lt; 0.03</code>），但范数比在 coef=1 时高达 <span class=\"num-bad\">56.5×</span> → 证实干扰纯来自 <b>AdamW 二阶矩幅度耦合，而非方向冲突</b>。"
+        },
+        {
+          "label": "4. 独立优化器",
+          "html": "<code>wave_dual</code>（<code>vtok_dual=True</code>，价值独立 AdamW lr 1e-6）：价值学到最佳（gauc <span class=\"num-good\">.640</span>, ev_auc <span class=\"num-good\">.814</span>），检索升至 <code>1.54</code> 次/题，但 300 步 EM 仅 <span class=\"num\">.313</span>，仍与基线打平。"
+        }
+      ],
+      "sources": [
+        "MART/docs/search_exploration/03_diagnostics.md",
+        "06_code_changes.md"
+      ]
+    },
+    {
+      "id": "p4-e2",
+      "date": "10-29 ～ 11-06",
+      "title": "追查「价值准但 EM 不涨」、λ=0.2 试验与阶段汇报",
+      "scopes": [
+        "searchqa"
+      ],
+      "kind": "pivot",
+      "tags": [
+        {
+          "label": "机理诊断",
+          "tone": "amber"
+        },
+        {
+          "label": "SearchQA"
+        }
+      ],
+      "rows": [
+        {
+          "label": "离线诊断",
+          "html": "查清三瓶颈：① 49% 验证题（多跳 64–67%）检索从未命中答案；② 73% 组零方差；③ λ=0.8 时 MART 与 DiscGRPO 优势相关高达 <code>0.86–0.91</code>，长轨迹 GAE 累加淹没检索步信用（答错轨迹中命中检索优势反而更低，AUC <span class=\"num-bad\">.394</span>）。"
+        },
+        {
+          "label": "改动与现象",
+          "html": "离线扫描指向检索步 <b>λ=0.2</b>（答错轨迹区分命中升至 .595，一致性 .949）；10-29 实测 <code>srch_vtokD_l02_s0</code> 300 步均 <span class=\"num\">.3054</span>（末点 .3151），但<b>未作答数暴增至 44/1025</b>（λ=.8 仅 8 题，DiscGRPO 0 题），大量样本在 <code>&lt;/search&gt;</code> 后狂复读 <code>&lt;search&gt;</code> 尾巴。"
+        },
+        {
+          "label": "同期文档",
+          "html": "10-30 制作 <code>noanswer_page</code> 与阶段进度汇报 <code>docx</code>；10-28 拉取 <code>seta-env</code>；11-06 产出团队报告 <code>SCOPE_V1.3/V1.4.docx</code>（引用 10 月旧数字：搜索 32.0 vs 30.6，ALFWorld 94.1 vs 91.7）。"
+        }
+      ],
+      "sources": [
+        "MART/docs/search_exploration/01_timeline.md",
+        "noanswer_page/",
+        "tierC/wave_dual_l02.sh"
+      ]
+    }
+  ]
+}

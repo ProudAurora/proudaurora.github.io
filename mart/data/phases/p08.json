@@ -1,0 +1,174 @@
+{
+  "id": "p8",
+  "num": "08",
+  "navLabel": "11-24～27 Plan 1单优化器",
+  "color": "purple",
+  "title": "阶段八｜告别双优化器：严格单优化器数学平替 Plan 1 与 ALFWorld 官方 b16 收口",
+  "dates": "2026-11-24 ～ 2026-11-27",
+  "summary": "对齐 verl-agent 官方 b16 配置并砍掉第二套全模型 AdamW 状态；定位朴素单优化器崩盘的数学本质，推出仅增 ~464 bytes 的 Plan 1 逐层等方差比融合，在 ALFWorld 1.5B &amp; 7B 150 步登顶。",
+  "events": [
+    {
+      "id": "p8-e1",
+      "date": "11-24 ～ 11-25",
+      "title": "切回官方 <code>b16</code> 后朴素单优化器在 1.5B 全线崩盘 → 定位「比值之和 vs 和之比」根因",
+      "scopes": [
+        "alfworld",
+        "arch"
+      ],
+      "kind": "bug",
+      "tags": [
+        {
+          "label": "单优崩盘",
+          "tone": "red"
+        },
+        {
+          "label": "数学根因",
+          "tone": "amber"
+        },
+        {
+          "label": "ALFWorld"
+        }
+      ],
+      "rows": [
+        {
+          "label": "现象",
+          "html": "对齐官方 <code>b16×8, ppo_mb=256, seed=0</code>，测试朴素单优化器（<code>vtok_dual=False</code>）：7B 意外跑出 93.44% seen / 89.69% unseen（<code>A7M16_SP</code> step100 5×128，超 7B GiGPO 87.66%/88.12%），但 <b>1.5B 四种尝试全部崩盘</b>：<code>SingleC03Pen01</code> 100 步仅 <span class=\"num-bad\">33.6%</span>（α 卡死 0）、<code>SingleA</code> (c=.08 去 pen) 50 步 <span class=\"num-bad\">32.8%</span>、<code>SingleBinCE</code> (2词 CE) 40 步 <span class=\"num-bad\">25.8%</span>、<code>SingleHeadB05</code> (2层 MLP+Bridge) 40 步 <span class=\"num-bad\">28.1%</span>。"
+        },
+        {
+          "label": "数学根因",
+          "html": "4/8 卡 FP32 控制变量诊断：纯训价值 4 步 AUC 即达 <code>.599</code>，混入 g<sub>π</sub> 后瞬间跌至 <span class=\"num-bad\">.500</span>。双优化器算「<b>比值之和</b>」<code>m<sub>π</sub>/√v<sub>π</sub> + m<sub>V</sub>/√v<sub>V</sub></code>，朴素单优化器算「<b>和之比</b>」<code>(m<sub>π</sub>+cm<sub>V</sub>)/√(v<sub>π</sub>+c²v<sub>V</sub>)</code>；因 g<sub>π</sub> 与 g<sub>V</sub> 在不同 Transformer 层存在 <b>26×–91× 异质尺度差</b> + 混合 <code>grad_clip</code> 碰撞，任何固定标量 c 都会让多数层的价值梯度被策略二阶矩淹没。"
+        }
+      ],
+      "sources": [
+        "progress_report_2026_11_12_to_26.md Page 4",
+        "tierB/wave_alf_15b_b16_single_v2.sh"
+      ]
+    },
+    {
+      "id": "p8-e2",
+      "date": "11-25 ～ 11-27",
+      "title": "提出 Plan 1（<code>vtok_fuse=\"layer\"</code>）逐层等方差比融合，ALFWorld 官方 b16 150 步全面收口",
+      "scopes": [
+        "alfworld",
+        "arch"
+      ],
+      "kind": "breakthrough",
+      "tags": [
+        {
+          "label": "核心突破",
+          "tone": "green"
+        },
+        {
+          "label": "严格单优化器"
+        },
+        {
+          "label": "ALFWorld"
+        }
+      ],
+      "rows": [
+        {
+          "label": "改动",
+          "blocks": [
+            {
+              "type": "p",
+              "html": "每 FSDP 参数单元 ℓ 仅维护 2 个 float64 标量 EMA 均方梯度（全模型总计仅 <b>~464 bytes</b>）：① g<sub>π</sub>、g<sub>V</sub> 各自独立 <code>clip(1.0)</code>；② 逐层动态缩放原地融合；③ 骨干学习率乘 √(1+γ<sub>fuse</sub>²) 补偿分母放大，并开 <code>actor.shuffle=True</code>："
+            },
+            {
+              "type": "formula",
+              "html": "s<sub>ℓ</sub> = γ<sub>fuse</sub> √(v̂<sub>π,ℓ</sub> / (v̂<sub>V,ℓ</sub> + ε)), &nbsp;&nbsp; g<sub>ℓ</sub><sup>fused</sup> = ḡ<sub>π,ℓ</sub> + s<sub>ℓ</sub> ḡ<sub>V,ℓ</sub>, &nbsp;&nbsp; η<sub>backbone</sub> = η √(1 + γ<sub>fuse</sub>²)"
+            }
+          ]
+        },
+        {
+          "label": "实测收口",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "方法（ALFWorld 官方 b16, 3×128 nostop）",
+                "Step",
+                "优化器",
+                "valid_seen",
+                "valid_unseen",
+                "步数 (seen/unseen)"
+              ],
+              "rows": [
+                {
+                  "tone": "hl",
+                  "cells": [
+                    "<b>1.5B MART Plan 1 Full151k</b>",
+                    "<b>150</b>",
+                    "单优 (省12.5G)",
+                    "<span class=\"num-good\">93.49 ± 3.16%</span>",
+                    "<span class=\"num-good\">87.24 ± 3.85%</span>",
+                    "<span class=\"num-good\">11.32 / 13.46</span>"
+                  ]
+                },
+                {
+                  "cells": [
+                    "1.5B Gated-BEPO",
+                    "150",
+                    "单优",
+                    "93.23 ± 2.26%",
+                    "89.58 ± 1.63%",
+                    "12.25 / 14.34"
+                  ]
+                },
+                {
+                  "cells": [
+                    "1.5B GiGPO（本机 / 论文官方）",
+                    "150",
+                    "单优",
+                    "85.42% / 86.7%",
+                    "82.55% / —",
+                    "15.76 / 18.50"
+                  ]
+                },
+                {
+                  "cells": [
+                    "1.5B GRPO",
+                    "150",
+                    "单优",
+                    "65.10 ± 7.86%",
+                    "59.11 ± 1.19%",
+                    "26.03 / 30.41"
+                  ]
+                },
+                {
+                  "cells": [
+                    "1.5B Plan 1 vs Dual vs G-BEPO (@100)",
+                    "100",
+                    "单优 vs 双优",
+                    "<b>84.38</b> vs 83.85 vs 81.77%",
+                    "<b>86.72</b> vs 85.42 vs 79.43%",
+                    "14.80 vs 15.79 vs 17.76"
+                  ]
+                },
+                {
+                  "tone": "hl",
+                  "cells": [
+                    "<b>7B MART Plan 1 Full151k</b>",
+                    "<b>150</b>",
+                    "单优 (省~56G)",
+                    "<span class=\"num-good\">92.97%</span> <small>(stop 94.53%)</small>",
+                    "<span class=\"num-good\">93.49%</span> <small>(stop 93.23%)</small>",
+                    "<span class=\"num-good\">11.16 / 12.03</span>"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "p",
+              "html": "11-26～27 同步产出两周汇报 <code>progress_report_2026_11_12_to_26.md</code>、LaTeX 公式 <code>mart_equations.md</code> 及论文图预览页 <code>paper_figures_preview.html</code>。"
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "tierB/eval_results/A15M16_P1F_step150_3seed_nostop.json",
+        "A7M16_P1F_step150_3seed_nostop.json",
+        "mart_equations.md"
+      ]
+    }
+  ]
+}

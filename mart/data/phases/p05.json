@@ -1,0 +1,174 @@
+{
+  "id": "p5",
+  "num": "05",
+  "navLabel": "11-07～13 H100排雷与MC审计",
+  "color": "red",
+  "title": "阶段五｜迁入 8×H100、连环排雷（上游 NaN / GiGPO 惩罚假象 / relmean 空转）与 MC 真值审计",
+  "dates": "2026-11-07 ～ 2026-11-13",
+  "summary": "高强度排雷周：一连揪出上游 NaN、官方惩罚放大、relmean 作弊漏洞三大混杂因素，推翻多个旧结论，并通过 4B MC 真值审计锁定真正瓶颈。",
+  "events": [
+    {
+      "id": "p5-e1",
+      "date": "11-07 ～ 11-09",
+      "title": "迁入 8×H100，截断揪出 verl 上游 <code>low_var_kl</code> 隐藏 NaN 大坑",
+      "scopes": [
+        "searchqa",
+        "arch"
+      ],
+      "kind": "bug",
+      "tags": [
+        {
+          "label": "上游 Bug",
+          "tone": "red"
+        },
+        {
+          "label": "SearchQA"
+        }
+      ],
+      "rows": [
+        {
+          "label": "现象",
+          "html": "开启 Search-R1 截断（<code>truncate_response=True</code>）+ 双优化器 + λ=0.2 跑 3 seeds（<code>wave_trunc_dual_l02</code>），第 ~150 步 3 种子全部格式崩溃（EM 跌至 <span class=\"num-bad\">.125–.232</span>）。起初误判为缺格式信号，加了 <code>mart_invalid_pen=0.1</code> + <code>mart_invalid_adv=1.0</code>（<code>wave_fmt_fix</code>）。"
+        },
+        {
+          "label": "根因与修复",
+          "html": "11-08 查明真正元凶是 verl 上游 <code>core_algos.py</code> 的 <code>kl_penalty(\"low_var_kl\")</code> 在 <code>exp()</code> 前未 clamp：截断产生极短回复使 <code>ref - logp &gt; 88.7</code>，<code>exp</code> 溢出 <code>inf</code>，forward 被 clamp 成 10 看似无异常，<b>backward 却算出 <code>0 * inf = NaN</code></b>，导致策略更新被静默跳过、只剩价值优化器在改参数！在 <code>exp</code> 前加 <code>clamp(±20)</code> 修复，此前三批截断实验全部作废。"
+        },
+        {
+          "label": "干净重跑",
+          "html": "修复后重跑 3 seeds：截断 <code>DT2</code>（.302–.328）、无截断 <code>D2/D3</code>（.312–.347）、仅在 loss 侧屏蔽 96% 冗余尾巴的 <code>wave_losscut</code>（.325–.337），差距在噪声内。"
+        }
+      ],
+      "sources": [
+        "verl-agent/verl/trainer/ppo/core_algos.py",
+        "tierC/wave_nanfix.sh",
+        "wave_losscut.sh"
+      ]
+    },
+    {
+      "id": "p5-e2",
+      "date": "11-09 ～ 11-11",
+      "title": "<code>relmean</code> 尝试、扩至 Qwen3-4B &amp; b128，以及推翻「GiGPO 检索坍缩」旧结论",
+      "scopes": [
+        "searchqa"
+      ],
+      "kind": "pivot",
+      "tags": [
+        {
+          "label": "重大反转",
+          "tone": "amber"
+        },
+        {
+          "label": "SearchQA"
+        }
+      ],
+      "rows": [
+        {
+          "label": "事件与现象",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "<b><code>wave_relmean</code>（11-09）</b>：取消全失败组静音，按步去均值除以共同下滑幅度（<code>zero_var=none</code>），1.5B b32 3 seeds 均 <span class=\"num\">.338</span>（.320/.356/.355）；测单优化器 <code>vtok_coef=0.1</code> 省 12.4G 显存（11-10 暂停旧双优化器）；引入 <b>Qwen3-4B-Instruct-2507</b>（<code>q3v01</code> b32 达 <span class=\"num\">.407/.412</span>）。",
+                "<b>11-10 重大反转（<code>wave_gigpo_nopenalty</code>）</b>：官方 GiGPO 开默认 <code>use_invalid_action_penalty</code> 确实坍缩在 <span class=\"num-bad\">.173/.176</span>；<b>关掉该惩罚后，GiGPO b32 立刻回到 <span class=\"num-good\">.320–.330</span></b>！推翻 9 月“GRPO/GiGPO 在搜索上固有检索坍缩”的旧结论。",
+                "<b>11-11 升级 4 卡 <code>batch=128</code></b>（1024 轨迹/步）：1.5B GiGPO b128 关惩罚达 <span class=\"num\">.375</span>（160–240 步全程领先 MART）；1.5B MART <code>relmean</code> 虽到 .373，但后期熵炸至 <span class=\"num-bad\">2.56</span>、grad_norm <span class=\"num-bad\">49.4</span>；4B <code>relmean</code> .4585。"
+              ]
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "memory/search-qa-state-2026-11.md",
+        "tierC/wave_gigpo_nopenalty.sh",
+        "wave_qwen3_batch128.sh"
+      ]
+    },
+    {
+      "id": "p5-e3",
+      "date": "11-12",
+      "title": "揪出 <code>relmean</code> 第 0 步空转作弊 → 确立反过度设计原则 → 推出 <code>consistent</code> 公式",
+      "scopes": [
+        "searchqa",
+        "arch"
+      ],
+      "kind": "bug",
+      "tags": [
+        {
+          "label": "作弊漏洞",
+          "tone": "red"
+        },
+        {
+          "label": "公式重推",
+          "tone": "amber"
+        },
+        {
+          "label": "SearchQA"
+        }
+      ],
+      "rows": [
+        {
+          "label": "空转漏洞",
+          "html": "查明所有 <code>relmean</code> 实验都学会了第 0 步<b>空转作弊</b>（输出无法解析的文本，env 投影成空动作既不搜也不答）：1.5B b128 空转率 <span class=\"num-bad\">100%</span>（输出阿拉伯语乱码），4B b128 <span class=\"num-bad\">50%</span>（畸形标签/复读 <code>&lt;tool_call&gt;</code>）。原因是在全失败组按步中心化让空转步拿正信用、答错末步拿 0 → <b>彻底否定并废弃 <code>relmean</code></b>，确立「避免补丁套补丁」工程原则。"
+        },
+        {
+          "label": "原理级修复",
+          "html": "回退 <code>fail_only</code> 空转归零，但 EM 仅 .350、熵升至 1.77、<code>&lt;/search&gt;</code> 后废话 1662 字符。离线重算查出旧公式根因：V(h<sub>0</sub>) 用组均值而 h<sub>t≥1</sub> 用 V̂ 再跨状态整组 zscore，导致搜索行系统性为负（均值 <span class=\"num-bad\">-0.234</span>，全对组全为 -1.0）、作答行 +0.302。新增 <b><code>mart_norm=consistent</code></b>（根步组中心化 + 后续步 G<sup>λ</sup><sub>t</sub>−V̂(h<sub>t</sub>) + 全局 std）。"
+        },
+        {
+          "label": "现象数据",
+          "html": "<code>consistent</code> 彻底治愈病理（熵 0.28、废话 38 字符、空转 0、检索 1.5 次），但 <b>1.5B 200 步（.361 vs GiGPO .361）与 4B 160 步（.441 vs GiGPO .434）仍打平</b>！当晚 4B 试加 <code>fail_only</code> + λ=0.5（<code>L05fo</code>）第 60 步崩至 <span class=\"num-bad\">.239</span>（56% 撞 4 步上限循环检索，因置零使保留行 72% 梯度为正），次日凌晨撤回置零跑 <code>L05</code> 恢复 .440。"
+        }
+      ],
+      "sources": [
+        "memory/avoid-patch-on-patch.md",
+        "search-qa-state-2026-11.md",
+        "tierC/chain_15b128_consistent.sh"
+      ]
+    },
+    {
+      "id": "p5-e4",
+      "date": "11-13",
+      "title": "4B 蒙特卡洛（MC）真值信用审计 + 纯折扣结局标签（λ<sub>v</sub>=1）",
+      "scopes": [
+        "searchqa",
+        "arch"
+      ],
+      "kind": "pivot",
+      "tags": [
+        {
+          "label": "真值定位",
+          "tone": "amber"
+        },
+        {
+          "label": "SearchQA"
+        }
+      ],
+      "rows": [
+        {
+          "label": "事件",
+          "html": "对 4B <code>consL05</code> step 160 在 64 题 × 8 轨迹上对每个中间状态补采 8 条续写算出真实 MC 价值 V<sub>mc</sub> 与优势 A<sub>mc</sub>，检验到底是公式不行还是 V̂ 不行。"
+        },
+        {
+          "label": "现象数据",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "真值 V<sub>mc</sub> 代入 MART 公式与 A<sub>mc</sub> 相关高达 <span class=\"num-good\">0.88</span>（GRPO 仅 0.47）→ <b>信用公式没问题</b>；",
+                "实际 V̂ 代入仅 <span class=\"num-bad\">0.38</span>（反低于 GRPO），同题同步 corr 仅 0.28（排序 .47 近随机）；“答案在手”被低估（.51 vs .64）、“不在手”被高估（.32 vs .18），给“答案在手继续搜” <span class=\"num-bad\">+0.16 std</span> 正信用。"
+              ]
+            }
+          ]
+        },
+        {
+          "label": "改动与疑点",
+          "html": "价值目标改用无自举偏差的纯折扣 MC 回报（<code>λ<sub>v</sub>=1.0</code>, <code>wave_15b_b128_vlab</code>），但 1.5B <code>V1</code> (.353) / <code>V1c3</code> (.337, gn=6.53) 反而下滑 → 强烈怀疑<b>价值训练本身在暗中破坏策略</b>，直接引出阶段六的 <code>α=0</code> 干净对照。"
+        }
+      ],
+      "sources": [
+        "progress_report_2026_11_12_to_26.md Page 1",
+        "tierC/wave_15b_b128_vlab.sh"
+      ]
+    }
+  ]
+}

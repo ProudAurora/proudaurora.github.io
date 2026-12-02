@@ -1,0 +1,261 @@
+{
+  "id": "p9",
+  "num": "09",
+  "navLabel": "11-27～30 WebShop深挖",
+  "color": "amber",
+  "title": "阶段九｜WebShop 官方 b16 滑铁卢 → 7 轮深挖、Group-Relative 与 Dr. GRPO 演进",
+  "dates": "2026-11-27 ～ 2026-11-30 22:34（进行中）",
+  "summary": "把 Plan 1 迁移到 WebShop 官方 b16 (ppo_mb=64) 时意外落后 GiGPO，展开系统性受控排查，逐一排除格式惩罚、优化器与 mini-batch，最终定位到跨组偏差与组内 std 放大问题。",
+  "events": [
+    {
+      "id": "p9-e1",
+      "date": "11-27",
+      "title": "切回 WebShop 官方 <code>b16, ppo_mb=64</code>：MART Plan 1 意外落后 GiGPO",
+      "scopes": [
+        "webshop"
+      ],
+      "kind": "pivot",
+      "tags": [
+        {
+          "label": "格局逆转",
+          "tone": "amber"
+        },
+        {
+          "label": "WebShop"
+        }
+      ],
+      "rows": [
+        {
+          "label": "现象数据",
+          "blocks": [
+            {
+              "type": "p",
+              "html": "在 verl-agent 官方配置（<code>b16×8, ppo_mb=64, max_steps=15, 150步</code>）3×128 评测中："
+            },
+            {
+              "type": "list",
+              "items": [
+                "<b>seed 0</b>：GiGPO <span class=\"num-good\">74.22% / Score 0.8837</span>（5.35 步）、Gated-BEPO <code>67.45% / 0.8630</code>、<b>MART Plan 1 (<code>P1F</code>) 仅 <span class=\"num-bad\">67.97% / 0.7846</span></b>（7.15 步）、GRPO <code>48.18% / 0.6713</code>。",
+                "<b>seed 1</b>：Gated-BEPO <code>69.27% / 0.8502</code>、GiGPO <code>64.32% / 0.8139</code>、GRPO <code>41.67% / 0.5492</code>；MART 加速爬坡（<code>alpha_rate=0.03</code>）<code>Fast</code> 达 <code>68.49% / 0.8006</code>（SR 胜 GiGPO 但 Score 仍偏低），降 <code>fuse_gamma=0.5</code> 跌回 <code>64.32% / 0.7331</code>。"
+              ]
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "tierD/wave_web_15b_b16_plan1_150.sh",
+        "wave_web_15b_b16_seed1_all.sh",
+        "wave_web_15b_b16_gbepo_150.sh"
+      ]
+    },
+    {
+      "id": "p9-e2",
+      "date": "11-27 晚 ～ 11-28",
+      "title": "第 1～4 轮受控排除：排除 <code>delta_center</code>、格式惩罚、双优化器与 <code>mb=256</code> 假说",
+      "scopes": [
+        "webshop",
+        "arch"
+      ],
+      "kind": "exp",
+      "tags": [
+        {
+          "label": "受控排除"
+        },
+        {
+          "label": "WebShop"
+        }
+      ],
+      "rows": [
+        {
+          "label": "四轮实测",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "轮次与配置",
+                "改动假说",
+                "结果",
+                "排除结论"
+              ],
+              "rows": [
+                {
+                  "cells": [
+                    "① <code>ZmG55</code> (4 seeds)",
+                    "<code>gate_up=0.55 + delta_center=True</code>",
+                    "113–123 步 val 仅 56–67%，早停",
+                    "batch 去均值无效"
+                  ]
+                },
+                {
+                  "cells": [
+                    "② <code>NoPen</code> (4 seeds)",
+                    "完全关格式惩罚，防全失败组放大",
+                    "熵升至 1.6–2.0；3×128 均 <span class=\"num\">64.65%</span>",
+                    "纯去惩罚伤格式且未追上"
+                  ]
+                },
+                {
+                  "cells": [
+                    "③ <code>Decoupled</code> (4 seeds)",
+                    "<b>解耦惩罚</b>：<code>invalid_pen=0.0, invalid_adv=0.1</code>",
+                    "Valid &gt;99%、熵稳，但 val 仍 60–66%",
+                    "解耦机制健康，但非掉分主因"
+                  ]
+                },
+                {
+                  "tone": "hl",
+                  "cells": [
+                    "④ <code>Dual vs Mb256</code> (s0)",
+                    "退回双优化器 / 对齐 ALFWorld <code>mb=256</code>",
+                    "双优 3×128 仅 <span class=\"num-bad\">63.28% / .763</span>；<code>mb256</code> val 60.9%",
+                    "<b>彻底排除单优化器融合与 mb 差异，锁定瓶颈在优势构造！</b>"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "tierD/wave_web_15b_b16_mart_{zmg55,nopen,decoupled}_4seeds.sh",
+        "diag_dual_vs_mb256.sh"
+      ]
+    },
+    {
+      "id": "p9-e3",
+      "date": "11-29 ～ 11-30 凌晨",
+      "title": "从全局 GAE/MC 排查到「Group-Relative MART（<code>GrpG80</code>）」突破 + Pyserini 离线补丁",
+      "scopes": [
+        "webshop",
+        "arch"
+      ],
+      "kind": "breakthrough",
+      "tags": [
+        {
+          "label": "根因突破",
+          "tone": "green"
+        },
+        {
+          "label": "离线补丁",
+          "tone": "red"
+        },
+        {
+          "label": "WebShop"
+        }
+      ],
+      "rows": [
+        {
+          "label": "前两轮排查",
+          "html": "<b>⑤ 全局 GAE(0.8)</b>（<code>gae08</code>, 凸组合/叠加式）：3×128 反降至 <span class=\"num-bad\">53.65–62.76%</span>；<b>⑥ 尺度对齐 + MC(G−V)</b>（<code>mc_scale</code>, 对齐 G-BEPO std~1.5）：val 仍徘徊 61.7–71.1%。"
+        },
+        {
+          "label": "根因与改动",
+          "html": "查出全局标准化步级 GAE 存在 <b>25–62% 的跨组偏差（between-group bias）</b> 与全失败组持续施压，遂推出 <b>⑦ Group-Relative MART（<code>grpnorm</code>）</b>：① 步级 GAE(0.8) 改为<b>组内去均值 + 组内标准化</b>（<code>step_grp_norm=True, floor=0.02</code>）+ 全失败组静音；② 对齐 Gated-BEPO 权重 <code>(0.5+0.5(1−α))A<sub>traj</sub> + 1.5α A<sub>step</sub><sup>grp</sup></code>（α: 0→1.0）；③ 解耦惩罚 <code>invalid_adv=0.2</code>。同期新增 <code>pyserini_offline_patch/sitecustomize.py</code> 绕过离线评测时 pyserini 联网 GitHub 挂起。"
+        },
+        {
+          "label": "结果",
+          "html": "11-30 凌晨 3×128 评测：<b><code>GrpG80</code> seed 0 一举冲上 <span class=\"num-good\">76.82% / Score 0.8690</span></b>（线上 val@150 高达 <span class=\"num-good\">84.38%</span>，创 WebShop b16 新高）；<b>seed 1 达 <code>65.62% / 0.7962</code></b>（SR 胜 GiGPO s1 64.32%）。消融证实 λ=0.8 远胜 λ=0.5（56.25%），<code>fuse_gamma=1.0</code> 远胜 0.5（61.20%）。"
+        }
+      ],
+      "sources": [
+        "tierD/wave_web_15b_b16_mart_grpnorm_4runs.sh",
+        "pyserini_offline_patch/sitecustomize.py",
+        "eval_results/W15M_GG0*.json"
+      ]
+    },
+    {
+      "id": "p9-e4",
+      "date": "11-30 上午～16:35",
+      "title": "<code>GrpG80</code> 补齐 4 种子暴露高方差 + 组内处理正交消融",
+      "scopes": [
+        "webshop",
+        "arch"
+      ],
+      "kind": "exp",
+      "tags": [
+        {
+          "label": "方差暴露",
+          "tone": "amber"
+        },
+        {
+          "label": "消融"
+        },
+        {
+          "label": "WebShop"
+        }
+      ],
+      "rows": [
+        {
+          "label": "现象数据",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "<b>4 种子 3×128 评测</b>：s0 <span class=\"num-good\">76.82%</span> (.869) / s1 <span class=\"num\">65.62%</span> (.796) / s2 <span class=\"num-bad\">59.90%</span> (.779) / s3 <span class=\"num\">62.24%</span> (.745) → 均值 <code>66.15%</code>，方差显著偏大。",
+                "<b>最佳种子 s0 正交消融</b>（同时静音全成功+全失败组）：混合组不去均值 <code>MixRaw</code> <code>63.28% / .7976</code> &gt; 混合组去均值 <code>MixCtr</code> <code>60.68% / .7042</code>，但均明显低于保留全成功组的 <code>GG0</code>（76.82%）。"
+              ]
+            }
+          ]
+        },
+        {
+          "label": "诊断",
+          "html": "保留全成功组对学效率至关重要，但组内除以 <code>std</code> 会在收敛期把全成功组的微小噪声放大，成为跨种子高方差的源头。"
+        }
+      ],
+      "sources": [
+        "tierD/wave_web_15b_b16_mart_grpg80_s2s3.sh",
+        "wave_web_15b_b16_mart_grpg80_ablate_s0.sh"
+      ]
+    },
+    {
+      "id": "p9-e5",
+      "date": "11-30 19:35 ～ 22:34",
+      "title": "【正在运行】Dr. GRPO 常数缩放 + 组内同时间步 <code>(g,t)</code> 去均值 MART",
+      "scopes": [
+        "webshop",
+        "arch"
+      ],
+      "kind": "live",
+      "tags": [
+        {
+          "label": "GPU 0–3 运行中",
+          "tone": "green"
+        },
+        {
+          "label": "WebShop"
+        }
+      ],
+      "rows": [
+        {
+          "label": "改动",
+          "blocks": [
+            {
+              "type": "p",
+              "html": "在 <code>core_ours.py</code> 新增 <code>traj_const_std</code> / <code>step_const_std</code> / <code>step_grp_by_t</code>，<b>彻底取消全部 std 除法</b>，改为 Dr. GRPO 常数缩放 + 同组同时间步 <code>(g,t)</code> 中心化（全失败组静音，收敛全成功组自然归零，保留 <code>invalid_adv=0.2</code>）："
+            },
+            {
+              "type": "formula",
+              "html": "A<sub>u,t</sub> = (R<sub>u</sub> − R̄<sub>g</sub>) / 0.5 + 1.5 · α · (GAE<sub>u,t</sub>(0.8) − GAĒ<sub>g,t</sub>) / 0.2"
+            }
+          ]
+        },
+        {
+          "label": "22:34 实时进度",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "<code>s0</code>（GPU 0–1）：已至 <b>step 69/150</b>，val@65 SR <span class=\"num\">42.19%</span> / TaskScore <span class=\"num\">0.6841</span>（呈稳步爬升：@55 28.9% → @60 35.2% → @65 42.2%），<code>gauc=0.703</code>, <code>valid=97.5%</code>。",
+                "<code>s1</code>（GPU 2–3）：已至 <b>step 70/150</b>，val@70 SR <span class=\"num-good\">64.84%</span> / TaskScore <span class=\"num-good\">0.7914</span>（@60 50.0% → @65 55.5% → @70 64.8%），<code>gauc=0.820</code>, <code>auc=0.931</code>, <code>valid=99.7%</code>，走势强劲！"
+              ]
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "tierD/wave_web_15b_b16_mart_drgrpo_2seeds.sh",
+        "tierD/logs/web_15b16martP1DrGrpoGt_s{0,1}.metrics.jsonl"
+      ]
+    }
+  ]
+}

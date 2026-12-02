@@ -1,0 +1,153 @@
+{
+  "id": "p7",
+  "num": "07",
+  "navLabel": "11-21～24 三基准横扫",
+  "color": "green",
+  "title": "阶段七｜零调参横扫 ALFWorld &amp; WebShop（b32 双优化器时代）与方法形式化",
+  "dates": "2026-11-21 ～ 2026-11-24",
+  "summary": "将 SearchQA 敲定的 Vtail + KL + stop + delta + flat 配方原样部署到具身规划（ALFWorld）和网页购物（WebShop），全部大幅领先强基线。",
+  "events": [
+    {
+      "id": "p7-e1",
+      "date": "11-21",
+      "title": "ALFWorld 1.5B（b32×8, 100 步, 5×128 评测）全面大胜",
+      "scopes": [
+        "alfworld"
+      ],
+      "kind": "breakthrough",
+      "tags": [
+        {
+          "label": "全面领跑",
+          "tone": "green"
+        },
+        {
+          "label": "ALFWorld"
+        }
+      ],
+      "rows": [
+        {
+          "label": "配置与结果",
+          "blocks": [
+            {
+              "type": "p",
+              "html": "部署 ALFWorld 独立监控看板（端口 6007）；MART（<code>AMVF50</code>，<code>stop=[\"&lt;/action&gt;\"]</code>, γ=0.95, α<sub>max</sub>=0.50, 无格式惩罚）在 5×128=640 局独立评测全面领先："
+            },
+            {
+              "type": "table",
+              "headers": [
+                "方法 (1.5B b32, step 100)",
+                "valid_seen SR",
+                "seen 步数",
+                "valid_unseen SR",
+                "unseen 步数"
+              ],
+              "rows": [
+                {
+                  "tone": "hl",
+                  "cells": [
+                    "<b>MART (<code>AMVF50</code>)</b>",
+                    "<span class=\"num-good\">95.78 ± 2.45%</span>",
+                    "<span class=\"num-good\">10.18</span>",
+                    "<span class=\"num-good\">89.53 ± 3.01%</span>",
+                    "<span class=\"num-good\">13.75</span>"
+                  ]
+                },
+                {
+                  "cells": [
+                    "Gated-BEPO",
+                    "89.22 ± 6.01%",
+                    "12.64",
+                    "83.12 ± 4.61%",
+                    "16.36"
+                  ]
+                },
+                {
+                  "cells": [
+                    "GiGPO",
+                    "84.69 ± 3.85%",
+                    "15.35",
+                    "81.25 ± 4.72%",
+                    "19.36"
+                  ]
+                },
+                {
+                  "cells": [
+                    "GRPO",
+                    "67.97 ± 6.30%",
+                    "25.34",
+                    "63.91 ± 5.01%",
+                    "28.96"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "tierB/eval_results/AMVF50_step100.json",
+        "memory/experiments-2026-11-18-to-22.md"
+      ]
+    },
+    {
+      "id": "p7-e2",
+      "date": "11-21 ～ 11-22",
+      "title": "WebShop 1.5B（b32×8, 150 步）搭通并领先官方 GiGPO +8.60%",
+      "scopes": [
+        "webshop"
+      ],
+      "kind": "breakthrough",
+      "tags": [
+        {
+          "label": "全面领跑",
+          "tone": "green"
+        },
+        {
+          "label": "WebShop"
+        }
+      ],
+      "rows": [
+        {
+          "label": "环境修复",
+          "html": "装齐 OpenJDK 21 / pyserini / WebShop 全量 5 数据文件与监控面板（端口 6008）；修复 <code>webshop/envs.py</code> 直接实例化 <code>WebAgentTextEnv</code> 绕过新版 gym <code>PassiveEnvChecker</code>；配 <code>ray_init.num_cpus=32, num_cpus=0.01</code> 解决 384 actor 卡死，<code>mb=8</code> 避免 4096 prompt OOM。"
+        },
+        {
+          "label": "现象数据",
+          "html": "无惩罚 <code>WMVF50</code> 130–150 均 SR <span class=\"num\">76.82%</span> 但合法率仅 21.75%；加上 <code>mart_invalid_pen=0.1</code> 对齐官方后，<b><code>WMVF50P</code> 达 130–150 均 SR <span class=\"num-good\">79.69%</span></b>（第 150 步 <span class=\"num-good\">80.47%</span>、峰 <span class=\"num-good\">83.59% @140</span>、TaskScore <span class=\"num-good\">0.887</span>、Valid 99.88%、Clip 0.03%），大幅领先官方 GiGPO（<code>71.09%</code> / Score <code>0.832</code>）<b>+8.60%</b>！"
+        }
+      ],
+      "sources": [
+        "tierD/wave_web_15b_b32_planA.sh",
+        "wave_web_15b_b32_mart_pen.sh"
+      ]
+    },
+    {
+      "id": "p7-e3",
+      "date": "11-23 ～ 11-24",
+      "title": "ALFWorld 7B（b32, 100 步）扩展与方法形式化文档完成",
+      "scopes": [
+        "alfworld",
+        "arch"
+      ],
+      "kind": "exp",
+      "tags": [
+        {
+          "label": "ALFWorld 7B"
+        },
+        {
+          "label": "论文文档"
+        }
+      ],
+      "rows": [
+        {
+          "label": "现象与产出",
+          "html": "完成 <code>MART_Method_Formalization.md</code>；ALFWorld Qwen2.5-7B <code>b32</code> 100 步在线验证：MART <span class=\"num-good\">98.4%</span>（峰 98.4%@80, 末 3 均 97.4%）、GiGPO 99.2%（末 3 均 93.5%）、GRPO 90.6%。同时发现 7B 双优化器额外占 ~56 GB 显存，促使下一步攻克严格单优化器。"
+        }
+      ],
+      "sources": [
+        "agentic_credit/MART_Method_Formalization.md",
+        "tierB/wave_alf_7b_4gpu_mart.sh"
+      ]
+    }
+  ]
+}

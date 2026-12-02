@@ -1,0 +1,40 @@
+{
+  "id": "lessons",
+  "color": "red",
+  "title": "全周期关键排雷与「推翻旧结论」备忘录",
+  "subtitle": "{count} 条用真实算力换来的方法论教训",
+  "items": [
+    {
+      "title": "1. 60 步“DiscGRPO 复现复杂方法” → 被 100 步消融推翻",
+      "html": "ALFWorld 60 步 DiscGRPO (.620) 持平 Gated-BEPO (.615)，但拉到 100 步后拉开差距：DiscGRPO .719 &lt; λ=1 .784 &lt; MART λ=0.8 .914。"
+    },
+    {
+      "title": "2. “GRPO/GiGPO 在搜索固有检索坍缩” → 实为官方惩罚放大",
+      "html": "verl-agent 默认 <code>invalid_action_penalty</code> 在全失败组被 z-score 放大到 ±5～±26；关掉后 GiGPO b32 立刻从 .17 回到 .33。"
+    },
+    {
+      "title": "3. <code>adjust_batch</code> 复制行 &amp; 上游 <code>low_var_kl</code> NaN",
+      "html": "10-28 前所有实验都带复制行错位；11-08 发现 <code>exp(kl)</code> 溢出在 forward 被 clamp 掩盖、backward 变 NaN 静默跳过策略更新。"
+    },
+    {
+      "title": "4. 低成功率下禁用类别平衡，观测后读出",
+      "html": "类别平衡会破坏 V̂ 概率校准（v_bias 飙升、作答步偏负、熵翻倍）；观测带新信息时必须在下一步 <code>prompt_end</code> 而非 <code>resp_end</code> 读出。"
+    },
+    {
+      "title": "5. 共享骨干隐蔽干扰：用 <code>α=0</code> 体检必测",
+      "html": "策略与价值梯度正交（|cos|&lt;0.03）但跨层尺度差 26×–91×；<code>α=0</code> 控制变量直接揪出单优崩盘、无 KL 截断飙升与 EOS 退化，催生 <code>Vtail+stop+Plan 1</code>。"
+    },
+    {
+      "title": "6. 警惕奖励漏洞与“补丁套补丁”",
+      "html": "<code>relmean</code> 取消全失败组静音后被模型钻出 4 种第 0 步空转（含 100% 阿拉伯语乱码）；修复引出新问题时先撤回而非叠加补丁。"
+    },
+    {
+      "title": "7. 步数长度偏差与跨组偏差不可忽视",
+      "html": "“短成功 vs 长失败”需用 <code>flat</code> 步级展平配平；全局标准化步级 GAE 存在 25–62% 跨组偏差，WebShop b16 必须做组内去均值。"
+    },
+    {
+      "title": "8. 组内除 std 的双刃剑 → Dr. GRPO 常数缩放",
+      "html": "全成功组保留能学效率，但除以极小 std 会放大收敛期噪声导致熵回潮与高方差；最新方向是常数缩放 + <code>(g,t)</code> 同时间步中心化。"
+    }
+  ]
+}

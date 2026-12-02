@@ -1,0 +1,214 @@
+{
+  "id": "p3",
+  "num": "03",
+  "navLabel": "10-19～26 价值Token三雷",
+  "color": "green",
+  "title": "阶段三｜摆脱手工特征：离线探针 → 价值 Token 诞生与 SearchQA 三大排雷",
+  "dates": "2026-10-19 ～ 2026-10-26",
+  "summary": "手工特征无法迁移到开放域 SearchQA。经离线探针验证后，用户提出零额外参数“价值 Token”，在 ALFWorld 复现 94%，并在 SearchQA 上连排三大方法级陷阱。",
+  "events": [
+    {
+      "id": "p3-e1",
+      "date": "10-19 ～ 10-21",
+      "title": "离线验证：隐藏层探针 → 零额外参数「价值 Token」与 TD 目标突破",
+      "scopes": [
+        "alfworld",
+        "arch"
+      ],
+      "kind": "breakthrough",
+      "tags": [
+        {
+          "label": "核心创新",
+          "tone": "green"
+        },
+        {
+          "label": "probe_v"
+        }
+      ],
+      "rows": [
+        {
+          "label": "事件",
+          "html": "在 ALFWorld 采样数据（<code>probe_v/</code>）离线对比三种通用 V̂ 路线：① 隐藏层线性探针；② <b>策略自带价值 Token</b>（在 <code>&lt;|im_end|&gt;</code> 读 <code>P(Yes)/(P(Yes)+P(No))</code>，复用 LM Head，零额外参数）；③ 冻结主干 + 顶层 k=4/8 LoRA 价值头。"
+        },
+        {
+          "label": "现象数据",
+          "blocks": [
+            {
+              "type": "table",
+              "detailOnly": true,
+              "headers": [
+                "V̂ 来源（离线 held-out）",
+                "组内 gauc（全部 / t≥10）",
+                "关键步事件 AUC",
+                "整体 AUC",
+                "结论"
+              ],
+              "rows": [
+                {
+                  "cells": [
+                    "手工特征（参照）",
+                    ".588 / .634",
+                    ".993 (半循环)",
+                    ".788",
+                    "任务专属上限"
+                  ]
+                },
+                {
+                  "cells": [
+                    "冻结隐藏层探针 L17",
+                    ".563 / .589",
+                    ".822",
+                    ".725",
+                    "同 batch 拟合过拟合(.53)，需交叉拟合"
+                  ]
+                },
+                {
+                  "cells": [
+                    "价值 Token SFT（结局标签 1ep）",
+                    ".582 / .628",
+                    "<span class=\"num-bad\">.617</span>",
+                    ".727",
+                    "一局共享标签，起伏不对准关键步"
+                  ]
+                },
+                {
+                  "tone": "hl",
+                  "cells": [
+                    "<b>价值 Token SFT（TD λ<sub>v</sub>=0.5）</b>",
+                    "<span class=\"num-good\">.600 / .663</span>",
+                    "<span class=\"num-good\">.867</span>",
+                    ".715",
+                    "<b>组内与事件对齐均追平/超手工特征</b>"
+                  ]
+                },
+                {
+                  "cells": [
+                    "顶层 LoRA (k=8, lr=1e-3)",
+                    ".547",
+                    ".827",
+                    ".645",
+                    "欠拟合、损失震荡，偏离零参数初衷 → 放弃"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "p",
+              "html": "核心结论：价值 Token 配合 <b>TD(λ<sub>v</sub>=0.5)</b> 目标把关键步事件 AUC 从 <code>.617</code> 跃升至 <code>.867</code>，离线验证通过；否定顶层 LoRA 与 ProGPO 式 kNN（AUC 仅 .558）。"
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "agentic_credit/report/probe_v_offline.md"
+      ]
+    },
+    {
+      "id": "p3-e2",
+      "date": "10-21 ～ 10-23",
+      "title": "ALFWorld 价值 Token 在线联合训练（wave15 ～ wave16b）",
+      "scopes": [
+        "alfworld",
+        "arch"
+      ],
+      "kind": "breakthrough",
+      "tags": [
+        {
+          "label": "在线复现",
+          "tone": "green"
+        },
+        {
+          "label": "ALFWorld"
+        }
+      ],
+      "rows": [
+        {
+          "label": "改动",
+          "html": "在 <code>dp_actor.py</code> 复用 <code>old_log_prob</code> 前向零额外前向读出价值 Token（<code>vtok_coef=1.0</code>, <code>resp_end</code> 读出, <code>lam_v=0.5</code>, 类别平衡），实现 <b>GAUC 门控 λ</b>（A 固定 0.8，B 从 1 按最近 3 步 gauc ≥0.55/&lt;0.52 调 ±0.02）。"
+        },
+        {
+          "label": "现象数据",
+          "html": "前 80 步熵偏高（~2.0）、起步慢 30–40 步（初判价值损失干扰共享参数）；但价值在线 gauc 升至 .60–.66、事件 AUC .86；130–150 步 s1/s2 均稳定达 <span class=\"num\">.90–.91</span>，<b>160–180 步达 <span class=\"num-good\">.943 / .940</span></b>（GiGPO s1 <span class=\"num\">.917</span>，首次 ≥85% 早 30–40 步）。"
+        }
+      ],
+      "sources": [
+        "agentic_credit/report/MART_alfworld.md §4",
+        "HANDOFF.md L148-L191"
+      ]
+    },
+    {
+      "id": "p3-e3",
+      "date": "10-23 ～ 10-26",
+      "title": "迁移 SearchQA 连排三大方法级陷阱（wave_vtok1 ～ 5）并归档 MART 仓库",
+      "scopes": [
+        "searchqa",
+        "arch"
+      ],
+      "kind": "bug",
+      "tags": [
+        {
+          "label": "三大排雷",
+          "tone": "red"
+        },
+        {
+          "label": "SearchQA"
+        }
+      ],
+      "rows": [
+        {
+          "label": "初始现象",
+          "html": "wave_vtok1（10-23，10-24 断电后机器剩 2 卡）：原封照搬 ALFWorld 配置到 SearchQA，价值 Token 落后 DiscGRPO 6–9 点（<span class=\"num-bad\">.206/.231</span> vs <span class=\"num\">.286</span>），熵翻倍（1.1–1.2 vs 0.5–0.6）。"
+        },
+        {
+          "label": "三步排雷",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "陷阱",
+                "现象与根因",
+                "修复",
+                "效果"
+              ],
+              "rows": [
+                {
+                  "cells": [
+                    "<b>② 类别平衡破坏校准</b><br><small>10-25 wave2/3</small>",
+                    "SearchQA 成功率 ~20%，正样本 ×2.5–3 推高 V̂（<code>v_bias</code> 涨至 +.08）→ 作答步 δ=r−V̂ 偏负、熵翻倍",
+                    "<code>mart_vtok_balance=False</code>（普通 BCE）",
+                    "<code>v_bias</code> 回 ±.02，同期 EM .205 → <span class=\"num\">.248</span> (+4 点)"
+                  ]
+                },
+                {
+                  "cells": [
+                    "<b>① 读出在检索之前</b><br><small>10-25 wave3/4</small>",
+                    "<code>resp_end</code> 刚写完查询未看文档，实估 Q(h,a) 而非 V(h)；gauc 仅 .53",
+                    "改读下一步 user 轮末 <code>prompt_end</code>（<code>v_read=prompt</code>）",
+                    "检索命中 AUC .6 → <span class=\"num\">.8</span>，gauc .53 → <span class=\"num\">.63</span>，但 300 步 EM 反跌至 <span class=\"num-bad\">.256</span>"
+                  ]
+                },
+                {
+                  "tone": "hl",
+                  "cells": [
+                    "<b>③ 价值梯度压过策略 50×</b><br><small>10-26 wave5a/5b</small>",
+                    "裁剪前 <code>grad_norm</code> 高达 <span class=\"num-bad\">35–58</span>（DiscGRPO 0.5–1.0），集中单位置的 CE 霸占 clip 与 Adam 二阶矩",
+                    "方案 A：<code>vtok_coef=0.02</code>；方案 B：<code>vtok_norm=token</code>",
+                    "梯度回 ~2；方案 A 300 步 <span class=\"num-good\">.320</span> (+6.5 点)，方案 B <span class=\"num\">.316</span>，首次略超 DiscGRPO (.307) / G-BEPO (.300)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "p",
+              "html": "10-26 精简代码（彻底删除手工特征分支），将文档、脚本与 patch 归档推送至 <code>MART</code> 仓库。"
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "MART/docs/archive_2026-10/02_search_qa.md",
+        "agentic_credit/report/MART.md"
+      ]
+    }
+  ]
+}

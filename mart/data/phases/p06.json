@@ -1,0 +1,239 @@
+{
+  "id": "p6",
+  "num": "06",
+  "navLabel": "11-14～20 α=0与Vtail定型",
+  "color": "green",
+  "title": "阶段六｜α=0 对照揪出策略干扰 → 6 种架构探索 → 定型 Vtail + KL + stop + delta + flat",
+  "dates": "2026-11-14 ～ 2026-11-20",
+  "summary": "项目最大转折周：用 α=0 控制变量把隐藏的策略破坏彻底暴露在聚光灯下，通过密集架构实验定型新一代 MART，并在 SearchQA 1.5B &amp; 4B 上实现决定性超越。",
+  "events": [
+    {
+      "id": "p6-e1",
+      "date": "11-14 ～ 11-15",
+      "title": "引入 <code>delta</code> 凸组合 + <code>α=0</code> 控制变量实验揪出策略破坏",
+      "scopes": [
+        "searchqa",
+        "arch"
+      ],
+      "kind": "pivot",
+      "tags": [
+        {
+          "label": "决定性对照",
+          "tone": "amber"
+        },
+        {
+          "label": "SearchQA"
+        }
+      ],
+      "rows": [
+        {
+          "label": "实验设计",
+          "html": "放弃 GAE，改为 <code>mart_norm=delta</code>（GRPO 轨迹优势与单步 TD 增量 δ̂ 凸组合）；先令 <b>α=0</b>（策略严格纯 GRPO，仅附带训价值），在 1.5B b128 200 步上对比 Val EM 与回复撞 512 上限截断率（<code>resp_clip</code>）。"
+        },
+        {
+          "label": "现象数据",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "代号",
+                "α=0 对照配置",
+                "Val EM (@200)",
+                "回复截断率",
+                "核心发现"
+              ],
+              "rows": [
+                {
+                  "cells": [
+                    "<code>GRC</code>",
+                    "干净 GRPO（关闭价值损失）",
+                    "<span class=\"num\">37.76%</span>",
+                    "<span class=\"num-good\">0.02%</span>",
+                    "参照基准"
+                  ]
+                },
+                {
+                  "tone": "bad",
+                  "cells": [
+                    "<code>GVA</code>",
+                    "单优化器辅训价值 (coef=0.3, 65步停)",
+                    "<span class=\"num-bad\">30.24% @60</span>",
+                    "<span class=\"num-bad\">32.71%</span>",
+                    "顺带训价值直接把策略分布拉爆"
+                  ]
+                },
+                {
+                  "cells": [
+                    "<code>GVD</code>",
+                    "拆双优化器（无 KL）",
+                    "36.68%",
+                    "<span class=\"num-bad\">28.14%</span>",
+                    "拆动量好转，但价值步改骨干仍漂移策略"
+                  ]
+                },
+                {
+                  "cells": [
+                    "<code>GVK</code>",
+                    "双优化器 + 价值步 <code>vtok_kl=0.01</code>",
+                    "35.71%",
+                    "<span class=\"num-good\">0.57%</span>",
+                    "KL 压住截断，但原位读出仍损 2 点"
+                  ]
+                },
+                {
+                  "cells": [
+                    "<code>KL05/10</code>",
+                    "加高 KL 到 0.05 / 0.10 (126步停)",
+                    "33.07 / 32.78%",
+                    "12.6 / 7.4%",
+                    "过强 KL 反致熵炸至 2.93 / 1.27"
+                  ]
+                },
+                {
+                  "cells": [
+                    "<code>Vguard10/20</code>",
+                    "双优化器 + 显式 KL 守卫（无 ref KL）",
+                    "37.56 / 37.56%",
+                    "<span class=\"num-bad\">56.8 / 60.0%</span>",
+                    "EM 持平但 EOS 严重退化，回复长 344 tok"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "progress_report_2026_11_12_to_26.md Page 2",
+        "tierC/wave_15b_b128_grpo_v*.sh"
+      ]
+    },
+    {
+      "id": "p6-e2",
+      "date": "11-15 ～ 11-17",
+      "title": "密集架构探索（6 条路线）→ 定型「掩码尾部价值 Token（<code>Vtail</code>）」",
+      "scopes": [
+        "searchqa",
+        "arch"
+      ],
+      "kind": "breakthrough",
+      "tags": [
+        {
+          "label": "架构定型",
+          "tone": "green"
+        },
+        {
+          "label": "Vtail"
+        }
+      ],
+      "rows": [
+        {
+          "label": "淘汰路线",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "<b>冻结骨干独立头（<code>Vhead / VheadLR4 / Vmlp512</code>）</b>：零干扰（截断 0.02%），但严重欠拟合（gauc 仅 <span class=\"num-bad\">.508–.524</span>）；放开骨干（<code>Vbackbone</code>）截断立刻炸回 <span class=\"num-bad\">45.0%</span>（89 步 31.5%）。",
+                "<b><code>Vquery</code>（11-16）</b>：<code>prompt_end</code> 插可学习查询向量做全词表下一 token CE + KL=0.01 → 截断压到 <span class=\"num\">2.15%</span>，200 步 36.59%（峰 37.37%），gauc .591，但需额外二次前向。",
+                "<b><code>Vscalar</code>（11-16～17）</b>：单输出标量头 + 冻结 LM/tied embedding → 1.5B 截断仍 30.6%（34.34%）；4B 160 步 44.78% 但 gauc 偏低 (.509)。（同期 11-16 写了离线 MC SFT 预采样脚本 <code>tierC/pretrain_data/</code>。）"
+              ]
+            }
+          ]
+        },
+        {
+          "label": "定型方案",
+          "html": "<b><code>Vtail</code>（11-17）</b>：新增 <code>value_token_attention.py</code>，将可学习查询向量 q<sub>V</sub> 拼在 <code>[h<sub>t</sub>; a<sub>t</sub>; q<sub>V</sub>]</code> 尾部、RoPE 位置对齐 L<sub>h</sub>，定制单向掩码使 <b>q<sub>V</sub> 仅看 h<sub>t</sub>（屏蔽 a<sub>t</sub>）、h<sub>t</sub>/a<sub>t</sub> 完全看不见 q<sub>V</sub></b> → 单次前向与纯 GRPO <b>比特级等价</b>，推理移除零开销。"
+        }
+      ],
+      "sources": [
+        "verl-agent/verl/models/transformers/value_token_attention.py",
+        "dp_actor.py"
+      ]
+    },
+    {
+      "id": "p6-e3",
+      "date": "11-17 ～ 11-18",
+      "title": "修复 vLLM <code>stop</code> 停机词与 padding mask → <code>Vtail+stop</code> 首次零干扰反超 GRPO",
+      "scopes": [
+        "searchqa",
+        "arch"
+      ],
+      "kind": "breakthrough",
+      "tags": [
+        {
+          "label": "零干扰达成",
+          "tone": "green"
+        },
+        {
+          "label": "vLLM 修复",
+          "tone": "red"
+        }
+      ],
+      "rows": [
+        {
+          "label": "现象与改动",
+          "html": "无 <code>stop</code> 的 <code>Vtail</code>（<code>VT</code>）1.5B 122 步跌至 34.54%（<code>resp_clip 15.21%</code>，EOS 退化狂写标签后废话）；遂修复 <code>vllm_rollout_spmd.py</code>，支持 <code>stop=[\"&lt;/search&gt;\",\"&lt;/answer&gt;\"]</code>、<code>include_stop_str_in_output=True</code>，并按 <code>response_lengths</code> 裁剪 <code>response_attention_mask</code> 防止 stop 后 padding 进训练。"
+        },
+        {
+          "label": "结果",
+          "html": "α=0 的 <b><code>VTS</code>（1.5B）200 步飙至 <span class=\"num-good\">38.63%</span></b>（<code>resp_clip 0.21%</code>），首次在纯 GRPO 更新下反超干净基线 <code>GRC</code>（37.76%）；4B <b><code>QVTS</code></b> 160 步达 <span class=\"num-good\">43.32%</span>（超 <code>QGRC</code> 42.54%）。"
+        }
+      ],
+      "sources": [
+        "verl-agent/verl/workers/rollout/vllm_rollout/vllm_rollout_spmd.py"
+      ]
+    },
+    {
+      "id": "p6-e4",
+      "date": "11-18 ～ 11-20",
+      "title": "开启 <code>delta</code> 爬坡 + <code>flat</code> 步级展平归一化 → SearchQA 1.5B &amp; 4B 全面大胜",
+      "scopes": [
+        "searchqa",
+        "arch"
+      ],
+      "kind": "breakthrough",
+      "tags": [
+        {
+          "label": "里程碑突破",
+          "tone": "green"
+        },
+        {
+          "label": "SearchQA"
+        }
+      ],
+      "rows": [
+        {
+          "label": "改动",
+          "blocks": [
+            {
+              "type": "p",
+              "html": "在 <code>core_ours.py</code> 新增步数归一化 <code>mart_step_norm</code>（<code>flat</code> 把组内轨迹回报按步长 T<sub>u</sub> 展开计算严格步级零和的 A<sub>u</sub><sup>traj</sup>，消除“短成功 vs 长失败”负梯度淹没），结合 GAUC 门控单调爬坡混合权重 α<sub>eff</sub>："
+            },
+            {
+              "type": "formula",
+              "html": "A<sub>u,t</sub> = (1 − α<sub>eff</sub>) A<sub>u</sub><sup>traj,flat</sup> + α<sub>eff</sub> · δ<sub>u,t</sub> / std<sub>batch</sub>(δ)"
+            }
+          ]
+        },
+        {
+          "label": "现象数据",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "<b>1.5B（200 步, γ=0.85, α<sub>max</sub>=0.25）</b>：步数归一化消融 <code>flat</code> <span class=\"num-good\">40.29%</span> &gt; <code>inv_t</code> 37.76% &gt; <code>none</code> 37.07%；<code>MVF</code> 超干净 GRPO (37.76%) <b>+2.53%</b>、超 GiGPO (36.10%) <b>+4.19%</b>，Clip 仅 <span class=\"num-good\">0.03%</span>，<code>v_bias=+0.008</code>。",
+                "<b>Qwen3-4B（200 步）</b>：α<sub>max</sub>=0.25 160 步 44.49%；升至 <b>α<sub>max</sub>=0.50, gate_up=0.60（<code>QMVF50</code>）</b> 200 步达 <span class=\"num-good\">46.44%</span>（超 QGRC 42.54% <b>+3.90%</b>、超 GiGPO 44.10% <b>+2.34%</b>；保持多跳 TCC 1.88 vs GiGPO 1.16 单跳坍缩）。",
+                "<b>4B 步级可解释性审计</b>：全步型优势排序<b>零倒挂</b>（<code>ANS_WIN +.686 &gt; HIT_WIN +.248 &gt; PRE_WIN +.170 &gt; RED_WIN +.103 &gt; HIT_FAIL -.152 &gt; FAIL_SRCH -.180 &gt; ANS_FAIL -.656</code>），命中答案后 V̂ 平均跳变 <code>+0.186</code>。（同期 <code>flat_split</code> 因 GPU 4–7 被占未跑起。）"
+              ]
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "memory/experiments-2026-11-18-to-22.md",
+        "tierC/wave_15b_b128_mart_ab_stepnorm.sh",
+        "wave_q3_b128_mart_alpha50.sh"
+      ]
+    }
+  ]
+}

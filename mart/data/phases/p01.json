@@ -1,0 +1,173 @@
+{
+  "id": "p1",
+  "num": "01",
+  "navLabel": "09-25～29 合成与撞车",
+  "color": "blue",
+  "title": "阶段一｜合成环境探索、文献撞车转向与首批 LLM 验证",
+  "dates": "2026-09-25 ～ 2026-09-29",
+  "summary": "最初尝试在多步稀疏奖励 RL 中发明新图方法，经文献审查发现撞车后，转入受控剖析与真实 LLM 环境验证。",
+  "events": [
+    {
+      "id": "p1-e1",
+      "date": "09-25 ～ 09-26",
+      "title": "自建 Tier A 合成平台与 6 种方法发散探索（~900 runs）",
+      "scopes": [
+        "tiera",
+        "arch"
+      ],
+      "kind": "exp",
+      "tags": [
+        {
+          "label": "Tier A"
+        },
+        {
+          "label": "探索"
+        }
+      ],
+      "rows": [
+        {
+          "label": "事件",
+          "html": "搭建 3 个多步稀疏终局奖励环境（KeyDoor、Sokoban 2 箱、Household）+ 噪声专家 BC 初始化（起点 SR 11–21%）+ MC Oracle 优势评估，发散提出并实测 GraphPO、BranchPO、HiPO、OPR、GroupRescue、ForkCredit。"
+        },
+        {
+          "label": "现象数据",
+          "html": "GraphPO（图 Bellman 回溯）最强，Household 达 <span class=\"num\">0.66–0.68</span>（GiGPO <span class=\"num\">0.56</span>，GRPO <span class=\"num\">0.47</span>）；HiPO 负迁移（<span class=\"num-bad\">0.378</span> &lt; GRPO）；GroupRescue 解决零方差组无梯度（+11 点）；ForkCredit 叠加 +4 点；组合 <code>GraphPO+Rescue+Fork</code> 达 Household <span class=\"num-good\">0.80</span>。"
+        },
+        {
+          "label": "改动",
+          "html": "沉淀出 MC oracle 相关性评测框架，并发现 max 回溯在自环上失效、软合并对阈值高度敏感。"
+        }
+      ],
+      "sources": [
+        "agentic_credit/report/REPORT.md",
+        "REPORT_v1.md",
+        "tierA/train.py"
+      ]
+    },
+    {
+      "id": "p1-e2",
+      "date": "09-27",
+      "title": "文献审查撞车 → 重定位为「受控剖析 + 可证伪状态合并」",
+      "scopes": [
+        "tiera",
+        "arch"
+      ],
+      "kind": "pivot",
+      "tags": [
+        {
+          "label": "方向反转",
+          "tone": "amber"
+        },
+        {
+          "label": "Tier A"
+        }
+      ],
+      "rows": [
+        {
+          "label": "事件",
+          "html": "系统检索 ~40 篇论文，确认 GraphPO 已被 <b>Gated-BEPO / GRAFT / SALT / G2PO</b> 发表，Branch/HiPO/Fork 也各有前作；随后在统一平台忠实复现 5 个图方法（435 runs）做增益分解，并设计 16-bit 干扰混叠压力测试（180 runs）。"
+        },
+        {
+          "label": "现象数据",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "<b>核心诊断</b>：去掉状态合并、只保留折扣的 <code>DiscGRPO</code> 在三环境全超 GiGPO（KD <span class=\"num\">.951</span> / SK <span class=\"num\">.368</span> / HH <span class=\"num\">.678</span>），与最强 Gated-BEPO（<span class=\"num\">.952 / .371 / .693</span>）持平或仅差 1.5 点；合并真正提升的是<b>失败轨迹的 oracle 相关性</b>（<code>0.23–0.35 → ~0.07</code>），但未必转化为成功率。",
+                "<b>混叠崩溃</b>：在 1-bit 决定成败（是否持钥匙）的 KeyDoor 上，GRAFT 相似度合并（τ≤0.98）灾难性崩至 <span class=\"num-bad\">0.000–0.065</span>；无检验软合并在 τ=0.95 崩至 <span class=\"num-bad\">0.038</span>。"
+              ]
+            }
+          ]
+        },
+        {
+          "label": "改动",
+          "html": "确立「<b>先查文献再做实验</b>」纪律；提出<b>划分细化检验</b>（同簇同动作须通向同后继簇，经验 bisimulation 近似），免调阈值且全半径不崩（KeyDoor 从 <span class=\"num\">.038 → .942</span>），但 Household 因过度拆分低于调优软合并（<span class=\"num\">.517 vs .620</span>）。"
+        }
+      ],
+      "sources": [
+        "agentic_credit/report/tierA_priorwork.md",
+        "related_work.md"
+      ]
+    },
+    {
+      "id": "p1-e3",
+      "date": "09-26 ～ 09-27",
+      "title": "首次 LLM 验证：文本 Sokoban（2 seeds）与 ALFWorld 跑通",
+      "scopes": [
+        "tiera",
+        "alfworld"
+      ],
+      "kind": "exp",
+      "tags": [
+        {
+          "label": "Sokoban"
+        },
+        {
+          "label": "ALFWorld"
+        }
+      ],
+      "rows": [
+        {
+          "label": "事件",
+          "html": "在 <code>verl-agent/gigpo/core_ours.py</code> 实现 graphpo / graft / salt / DiscGRPO；Qwen2.5-1.5B 跑文本 Sokoban（纯 outcome 奖励，lr=3e-6，60 步，2 seeds），同步安装 <code>alfworld 0.4.2</code> 冒烟测试。"
+        },
+        {
+          "label": "现象数据",
+          "html": "Sokoban 第 30–60 步均值：GRPO <span class=\"num\">.124</span> &lt; GiGPO <span class=\"num\">.140</span> &lt; GRAFT <span class=\"num\">.158</span> &lt; DiscGRPO <span class=\"num\">.168</span> &lt; GraphPO <span class=\"num\">.175</span> &lt; Full <span class=\"num-good\">.180</span>；step 级全超 GRPO ~5 点，但 GraphPO 与 DiscGRPO 仅差 .007（小于 seed 差 .037）。ALFWorld 初始单卡 25 min/step。"
+        },
+        {
+          "label": "改动",
+          "html": "给 ALFWorld 加入进程内模式（<code>local_actor.py</code>）与进程池 <code>VERL_AGENT_ENV_PROCS=12</code>（提速 ~20×），配 <code>ray_init.num_cpus=8</code> 解决 pids 上限 20480 崩溃，新增 <code>AC_METRICS_FILE</code> 防止 Ray 丢弃日志指标。"
+        }
+      ],
+      "sources": [
+        "agentic_credit/report/llm_results.md",
+        "verl-agent/gigpo/core_ours.py"
+      ]
+    },
+    {
+      "id": "p1-e4",
+      "date": "09-28 ～ 09-29",
+      "title": "ALFWorld 60 步 3-seed、SearchQA 150 步初探与文献调研",
+      "scopes": [
+        "alfworld",
+        "searchqa"
+      ],
+      "kind": "exp",
+      "tags": [
+        {
+          "label": "ALFWorld"
+        },
+        {
+          "label": "SearchQA"
+        }
+      ],
+      "rows": [
+        {
+          "label": "事件",
+          "html": "在 ALFWorld 跑 60 步对比（16×8）及 3-seed 配对（wave5）；搭建 Search-R1 多跳搜索环境（E5-base-v2 + Wiki-18 FAISS GPU 4 卡分片，1025 验证题，32×8）跑 150 步，并提出文档证据归因方法 <code>GEA</code>；同步做 HotpotQA critic-free 两阶段文献调研（09-29）与 Rubric 调研（10-08）。"
+        },
+        {
+          "label": "现象数据",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "<b>ALFWorld 60 步</b>：GRPO <span class=\"num\">.328</span>、GiGPO <span class=\"num\">.445</span>、3-seed 配对 DiscGRPO <span class=\"num\">.620±.033</span> vs Gated-BEPO <span class=\"num\">.615±.024</span>（60 步持平）；未标准化 DiscGRPO 优势量级小 10× 学不动。发现 GRPO/GiGPO 的无效动作惩罚在全失败组被放大成 <span class=\"num-bad\">-20～-26</span>。",
+                "<b>SearchQA 150 步</b>：GRPO (<span class=\"num\">.180</span>) / GiGPO (<span class=\"num\">.179</span>) 第 13–15 步后检索次数归零（当时误判为方法固有坍缩）；DiscGRPO <span class=\"num\">.284–.308</span>（3 数据种子差 1–2 点）；GEA <span class=\"num\">.291</span> 无增益。"
+              ]
+            }
+          ]
+        },
+        {
+          "label": "改动",
+          "html": "确认组内标准化不可或缺；明确终极目标任务为多跳 SearchQA（状态几乎不重复，图合并失效），由此催生不依赖状态合并的新方法 MART。"
+        }
+      ],
+      "sources": [
+        "agentic_credit/HANDOFF.md",
+        "report/hotpotqa_criticfree_survey*.md"
+      ]
+    }
+  ]
+}

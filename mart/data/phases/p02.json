@@ -1,0 +1,181 @@
+{
+  "id": "p2",
+  "num": "02",
+  "navLabel": "10-09～20 MART诞生",
+  "color": "amber",
+  "title": "阶段二｜MART 鞅信用诞生与 ALFWorld 组内归一化 7 轮打磨（手工特征时代）",
+  "dates": "2026-10-09 ～ 2026-10-20",
+  "summary": "提出用廉价进度估计构造鞅差分信用，在 ALFWorld 上通过 wave6–wave14 逐轮排清优势偏负、时间代价崩溃、全成功组静音等问题，并推翻 60 步旧结论。",
+  "events": [
+    {
+      "id": "p2-e1",
+      "date": "10-09",
+      "title": "提出 MART（鞅信用分配）与 wave6 初版实测",
+      "scopes": [
+        "alfworld",
+        "arch"
+      ],
+      "kind": "breakthrough",
+      "tags": [
+        {
+          "label": "方法提出",
+          "tone": "green"
+        },
+        {
+          "label": "ALFWorld"
+        }
+      ],
+      "rows": [
+        {
+          "label": "机制",
+          "blocks": [
+            {
+              "type": "p",
+              "html": "每 batch 用逻辑回归在 ALFWorld 廉价手工进度特征上现场拟合成功概率 V̂(h<sub>t</sub>)（无大模型 critic），取 V̂(h<sub>0</sub>) 为组内平均折扣回报，计算鞅增量与 GAE(λ)："
+            },
+            {
+              "type": "formula",
+              "html": "δ<sub>t</sub> = r<sub>t</sub> + γ V̂(h<sub>t+1</sub>) − V̂(h<sub>t</sub>), &nbsp;&nbsp; A<sub>t</sub> = Σ<sub>k≥0</sub> (γλ)<sup>k</sup> δ<sub>t+k</sub>"
+            }
+          ]
+        },
+        {
+          "label": "现象数据",
+          "html": "wave6（λ=0.5, 只除 std, 60 步 3 seeds）：第 30 步领先基线（<span class=\"num\">.414</span>），但第 60 步停在 <span class=\"num-bad\">.547</span>（落后 DiscGRPO <span class=\"num\">.620</span>），熵从 1.11 一路飙至 <span class=\"num-bad\">2.0–2.7</span>，平均优势持续为 <span class=\"num-bad\">-0.2～-0.3</span>。"
+        },
+        {
+          "label": "诊断",
+          "html": "全错组内失败轨迹的 V̂ 逐步下降，δ 普遍偏负；只除 std 不减均值将其放大，系统性压低采样到的所有动作，引发熵上涨与后期停滞。"
+        }
+      ],
+      "sources": [
+        "agentic_credit/HANDOFF.md §2.4, §5",
+        "report/MART_alfworld.md §3"
+      ]
+    },
+    {
+      "id": "p2-e2",
+      "date": "10-09 ～ 10-13",
+      "title": "wave7 ～ wave11：五轮精准控制变量定型组内归一化（MART-F）",
+      "scopes": [
+        "alfworld",
+        "arch"
+      ],
+      "kind": "exp",
+      "tags": [
+        {
+          "label": "关键定型",
+          "tone": "green"
+        },
+        {
+          "label": "ALFWorld"
+        }
+      ],
+      "rows": [
+        {
+          "label": "迭代全记录",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "轮次",
+                "改动",
+                "结果",
+                "发现与决策"
+              ],
+              "rows": [
+                {
+                  "tone": "bad",
+                  "cells": [
+                    "wave7 (10-09)",
+                    "每步时间代价 0.02 (rms)；另测 λ=0",
+                    "第 15 步熵炸至 3.2；λ=0 仅 .109",
+                    "全错组微小负值被放大成满幅 -1 → <b>废弃时间代价</b>"
+                  ]
+                },
+                {
+                  "cells": [
+                    "wave8 (10-10)",
+                    "<code>zero_var=off</code> 或 <code>global</code> 缩放",
+                    "60 步 <span class=\"num\">.648 / .688 / .789</span> (λ=.8)",
+                    "熵回落 1.15–1.27，停滞消失"
+                  ]
+                },
+                {
+                  "tone": "bad",
+                  "cells": [
+                    "wave9 (10-11)",
+                    "MART-A (<code>off</code> + 只除 std) 100 步 vs Gated-BEPO",
+                    "s1 第 84 步熵失控至 4.59，末 .758 vs G-BEPO .891",
+                    "混合组只除 std 不减均值仍偏负（失败轨迹步数多）"
+                  ]
+                },
+                {
+                  "cells": [
+                    "wave10 (10-12)",
+                    "改 <code>mart_norm=zscore</code> + <code>off</code>（中途断电续跑）",
+                    "80–100 均 .794/.812/.831，无崩",
+                    "①意外测出同权重单次验证波动 <b>4–9 点</b>；②后期 60% 全成功组被置 0 熵停在 1.3"
+                  ]
+                },
+                {
+                  "tone": "hl",
+                  "cells": [
+                    "wave11 (10-13)",
+                    "<b>MART-F</b>：<code>zscore + fail_only</code>（保留全成功组）",
+                    "80–100 均 <span class=\"num-good\">.914 / .901</span>（+8 点）",
+                    "熵降至 0.83–0.96，步数缩至 14.1–14.8 → 定型组内处理"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "agentic_credit/report/MART_alfworld.md §3",
+        "HANDOFF.md L85-L108"
+      ]
+    },
+    {
+      "id": "p2-e3",
+      "date": "10-13 ～ 10-20",
+      "title": "wave12 ～ wave14：3-seed 领先、150 步熵回潮与 100 步 λ 倒 U 消融",
+      "scopes": [
+        "alfworld"
+      ],
+      "kind": "pivot",
+      "tags": [
+        {
+          "label": "推翻旧结论",
+          "tone": "amber"
+        },
+        {
+          "label": "ALFWorld"
+        }
+      ],
+      "rows": [
+        {
+          "label": "现象数据",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "<b>3-seed 配对（100 步, 80–100 均）</b>：MART-F λ=0.8 均值 <span class=\"num-good\">.911</span>（.914/.901/.919），稳定领先 Gated-BEPO（.849/.841）。",
+                "<b>100 步层级消融（同种子 s1）</b>：DiscGRPO (<span class=\"num\">.719</span>) &lt; MART-F λ=1 (<span class=\"num\">.784</span>) &lt; <b>MART-F λ=0.8 (<span class=\"num-good\">.914</span>)</b> &gt; λ=0.5 (<span class=\"num\">.799</span>)。",
+                "<b>150 步续训隐患</b>：成功率维持 90%+，但后期 80%+ 全成功组被组内 zscore 放大微小差异，熵从 <span class=\"num\">0.96 → 1.41</span>，回复截断升至 4.9%。"
+              ]
+            }
+          ]
+        },
+        {
+          "label": "结论",
+          "html": "正式<b>推翻 9 月 60 步“DiscGRPO 能复现复杂方法收益”的旧结论</b>；证明 V̂ 当基线和做逐步信用均有实质贡献，λ 呈倒 U，0.8 最佳。"
+        }
+      ],
+      "sources": [
+        "agentic_credit/HANDOFF.md L109-L145"
+      ]
+    }
+  ]
+}

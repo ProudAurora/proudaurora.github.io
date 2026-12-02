@@ -1,0 +1,111 @@
+{
+  "pageTitle": "MART / agentic_credit 完整研究时间线（2026-09 ～ 2026-11）",
+  "title": "MART / agentic_credit 完整研究时间线",
+  "subtitle": "多步稀疏终局奖励 Agentic RL 的信用分配演进全记录：从合成 MDP 到 SearchQA / ALFWorld / WebShop，涵盖每次现象、排雷、反转与架构迭代",
+  "meta": {
+    "period": "2026-09-25 ～ 2026-11-30 22:34",
+    "spanDays": 67,
+    "benchmarks": [
+      "Tier A",
+      "Sokoban",
+      "SearchQA",
+      "ALFWorld",
+      "WebShop"
+    ],
+    "liveStatus": {
+      "active": true,
+      "text": "GPU 0–3 运行中：WebShop Dr.GRPO-MART (step 69–70/150)"
+    }
+  },
+  "evolution": [
+    {
+      "step": "GEN 1 · 09-25 ～ 10-20",
+      "title": "图剖析 → 手工特征 MART",
+      "desc": "文献撞车后发现 DiscGRPO 占图方法大头；提出鞅差分信用 MART，7 轮打磨出 <code>zscore + fail_only + λ=0.8</code>（ALFWorld 91.1%）。"
+    },
+    {
+      "step": "GEN 2 · 10-19 ～ 11-13",
+      "title": "原位价值 Token + 连环排雷",
+      "desc": "零额外参数 <code>P(Yes)/(Yes+No)</code>；连排类别平衡、<code>prompt_end</code>、梯度 50×、复制行、<code>low_var_kl</code> NaN、惩罚假象与 <code>relmean</code> 空转。"
+    },
+    {
+      "step": "GEN 3 · 11-14 ～ 11-24",
+      "title": "Vtail + KL + stop + flat",
+      "desc": "<code>α=0</code> 对照揪出策略干扰；定型掩码尾值单前向 <code>Vtail</code> + 双优化器 KL + vLLM <code>stop</code> + 步级展平 <code>flat</code>，三基准 <code>b32/b128</code> 全面领跑。"
+    },
+    {
+      "step": "GEN 4 · 11-24 ～ 11-30",
+      "title": "Plan 1 单优化器 + 组内相对/Dr.GRPO",
+      "desc": "逐层等方差比融合（~464B 省 12.5–56GB）在 ALFWorld 150 步登顶；WebShop <code>b16</code> 7 轮深挖转向 Group-Relative 与常数缩放 Dr.GRPO。"
+    }
+  ],
+  "filters": {
+    "scopes": [
+      {
+        "id": "all",
+        "label": "全部范围"
+      },
+      {
+        "id": "tiera",
+        "label": "Tier A / Sokoban"
+      },
+      {
+        "id": "alfworld",
+        "label": "ALFWorld"
+      },
+      {
+        "id": "searchqa",
+        "label": "SearchQA"
+      },
+      {
+        "id": "webshop",
+        "label": "WebShop"
+      },
+      {
+        "id": "arch",
+        "label": "架构 / 优化器"
+      }
+    ],
+    "kinds": [
+      {
+        "id": "all",
+        "label": "全部类型"
+      },
+      {
+        "id": "breakthrough",
+        "label": "里程碑突破",
+        "aliases": [
+          "live"
+        ]
+      },
+      {
+        "id": "bug",
+        "label": "Bug / 排雷"
+      },
+      {
+        "id": "pivot",
+        "label": "诊断 / 反转"
+      },
+      {
+        "id": "exp",
+        "label": "探索 / 消融"
+      }
+    ],
+    "searchPlaceholder": "搜索关键词（如 NaN / Plan 1 / GAE）"
+  },
+  "phases": [
+    "p01",
+    "p02",
+    "p03",
+    "p04",
+    "p05",
+    "p06",
+    "p07",
+    "p08",
+    "p09"
+  ],
+  "footer": {
+    "leftHtml": "更新于 2026-11-30 22:34 · 数据溯源：<code>agentic_credit/</code> · <code>MART/docs/</code> · <code>verl-agent/</code> · <code>memory/</code>",
+    "rightHtml": "模块化数据驱动 · 支持明暗切换、范围/类型筛选与即时检索 · <a href=\"/\">返回主页</a>"
+  }
+}
