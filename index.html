@@ -970,6 +970,7 @@
         <span>© 2026 proudsnow傲雪 · proudaurora.github.io</span>
       </span>
       <div class="footer-links">
+        <a href="/betta/">/betta/</a>
         <a href="/mart/">/mart/</a>
         <a href="https://github.com/ProudAurora/proudaurora.github.io" target="_blank" rel="noopener noreferrer">Source</a>
         <a href="https://github.com/ProudAurora" target="_blank" rel="noopener noreferrer">GitHub</a>
@@ -981,9 +982,29 @@
   (function () {
     /* ==============================================================
      * 1. 页面索引配置：以后新增静态 HTML，只需在这里加一条对象即可
-     *    icon 可选: 'timeline' | 'diamond' | 'steps' | 'ring' | 'wave' | 'bars'
+     *    icon 可选: 'timeline' | 'diamond' | 'steps' | 'ring' | 'wave' | 'bars' | 'terminal'
      * ============================================================== */
     const PAGES = [
+      {
+        title: "SETA-Env 原始种子逆向分析：SETA 的设计特点与 BETTA 筛选方案反思",
+        desc: "基于 1,318 篇 Stack Exchange 原帖与 641 条 Kaggle 链接（覆盖 SETA-Env 全库 54.4%），量化剖析初版 Stage 0a 30.3%–34.9% 误杀根因，附 6 个完整反例与下一版 envgen 校准方案。",
+        url: "/betta/analysis/seta-seed-analysis/",
+        category: "研究记录",
+        date: "2026-12-03",
+        tags: ["BETTA", "SETA-Env", "数据逆向"],
+        icon: "bars",
+        status: "live"
+      },
+      {
+        title: "BETTA 项目空间 · Terminal Agent 环境合成与 RL",
+        desc: "Building Environments and Training Terminal Agents：终端智能体环境合成（envserver）、执行校验、Qwen3-8B GRPO 训练与评测归档门户。",
+        url: "/betta/",
+        category: "项目笔记",
+        date: "2026-12-03",
+        tags: ["BETTA", "项目门户", "Terminal Agent"],
+        icon: "terminal",
+        status: "live"
+      },
       {
         title: "训练过程中的 Batch 完全图解（SFT → PPO / Agentic RL）",
         desc: "系统拆解 Global / Mini / Micro / Log-prob / Rollout 五类批大小的作用边界，内置交互式切分模拟器与多轮 RL 实战排坑指南。",
@@ -1079,6 +1100,13 @@
         0, 0, 2, 2, 3,
         0, 1, 2, 3, 3,
         1, 1, 2, 3, 3
+      ],
+      terminal: [
+        3, 2, 1, 0, 0,
+        0, 3, 2, 0, 0,
+        0, 0, 3, 0, 0,
+        0, 3, 2, 0, 0,
+        3, 2, 1, 2, 3
       ]
     };
 

@@ -1,0 +1,2184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>SETA-Env 原始种子逆向分析 · BETTA · proudsnow傲雪</title>
+  <meta name="description" content="基于 camel-ai/SETA-Env 反查得到的 1,318 篇 Stack Exchange Q&A 与 641 条 Kaggle Notebook 链接，对比分析 SETA 的设计特点与 BETTA Stage 0a 筛选方案反思。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23f6f8fa'/%3E%3Cg fill='none' stroke='%234a6b8a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg%3E%3Cline x1='12' y1='3' x2='12' y2='21'/%3E%3Cpath d='M9.7 5.3 L12 7.5 L14.3 5.3 M9.7 18.7 L12 16.5 L14.3 18.7'/%3E%3C/g%3E%3Cg transform='rotate(60 12 12)'%3E%3Cline x1='12' y1='3' x2='12' y2='21'/%3E%3Cpath d='M9.7 5.3 L12 7.5 L14.3 5.3 M9.7 18.7 L12 16.5 L14.3 18.7'/%3E%3C/g%3E%3Cg transform='rotate(120 12 12)'%3E%3Cline x1='12' y1='3' x2='12' y2='21'/%3E%3Cpath d='M9.7 5.3 L12 7.5 L14.3 5.3 M9.7 18.7 L12 16.5 L14.3 18.7'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%23f6f8fa'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=Noto+Serif+SC:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("ps_theme");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Surfaces (Winter Frost Paper) */
+      --bg: #f6f8fa;
+      --bg-elev: #ffffff;
+      --bg-soft: #ecf0f5;
+      --bg-hover: #eef2f7;
+
+      /* Inks */
+      --ink: #161c24;
+      --ink-2: #505b6b;
+      --ink-3: #838f9e;
+
+      /* Hairline Borders */
+      --line: rgba(22, 28, 36, 0.085);
+      --line-strong: rgba(22, 28, 36, 0.165);
+
+      /* Primary Accent (Glacial Slate Blue) */
+      --accent: #4a6b8a;
+      --accent-strong: #324e6b;
+      --accent-mid: #6f8fae;
+      --accent-light: #b2c6da;
+      --accent-soft: rgba(74, 107, 138, 0.095);
+      --accent-border: rgba(74, 107, 138, 0.26);
+
+      /* Semantic Palettes */
+      --teal: #2e6f68;
+      --teal-soft: rgba(46, 111, 104, 0.10);
+      --teal-border: rgba(46, 111, 104, 0.26);
+
+      --amber: #8c6222;
+      --amber-soft: rgba(140, 98, 34, 0.10);
+      --amber-border: rgba(140, 98, 34, 0.26);
+
+      --rose: #9a4545;
+      --rose-soft: rgba(154, 69, 69, 0.09);
+      --rose-border: rgba(154, 69, 69, 0.24);
+
+      --plum: #66507d;
+      --plum-soft: rgba(102, 80, 125, 0.095);
+      --plum-border: rgba(102, 80, 125, 0.26);
+
+      /* Atmosphere & Elevation */
+      --dot-grid: rgba(22, 28, 36, 0.042);
+      --hero-glow: rgba(111, 143, 174, 0.105);
+      --shadow-sm: 0 2px 12px rgba(22, 28, 36, 0.045);
+      --shadow-btn: 0 4px 14px rgba(22, 28, 36, 0.12);
+      --shadow-float: 0 8px 24px rgba(22, 28, 36, 0.14);
+
+      /* Typography */
+      --font-serif: "Newsreader", "Iowan Old Style", Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "STZhongsong", serif;
+      --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+      /* Layout, Radius & Stacking */
+      --container: 1020px;
+      --header-h: 64px;
+      --r-xs: 5px;
+      --r-sm: 8px;
+      --r-md: 11px;
+      --r-lg: 14px;
+      --r-pill: 999px;
+      --z-header: 30;
+      --z-float: 40;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+
+      /* Surfaces (Polar Night Obsidian-Slate) */
+      --bg: #12161c;
+      --bg-elev: #191f28;
+      --bg-soft: #212935;
+      --bg-hover: #1e2631;
+
+      /* Inks */
+      --ink: #e8eef5;
+      --ink-2: #a5b2c2;
+      --ink-3: #707e90;
+
+      /* Hairline Borders */
+      --line: rgba(232, 238, 245, 0.09);
+      --line-strong: rgba(232, 238, 245, 0.18);
+
+      /* Primary Accent */
+      --accent: #8bb0d4;
+      --accent-strong: #aecbea;
+      --accent-mid: #688db3;
+      --accent-light: #3c5672;
+      --accent-soft: rgba(139, 176, 212, 0.14);
+      --accent-border: rgba(139, 176, 212, 0.30);
+
+      /* Semantic Palettes */
+      --teal: #7cc0b7;
+      --teal-soft: rgba(124, 192, 183, 0.14);
+      --teal-border: rgba(124, 192, 183, 0.30);
+
+      --amber: #dfb472;
+      --amber-soft: rgba(223, 180, 114, 0.14);
+      --amber-border: rgba(223, 180, 114, 0.30);
+
+      --rose: #df8d8d;
+      --rose-soft: rgba(223, 141, 141, 0.14);
+      --rose-border: rgba(223, 141, 141, 0.30);
+
+      --plum: #bca3db;
+      --plum-soft: rgba(188, 163, 219, 0.14);
+      --plum-border: rgba(188, 163, 219, 0.30);
+
+      /* Atmosphere & Elevation */
+      --dot-grid: rgba(232, 238, 245, 0.042);
+      --hero-glow: rgba(139, 176, 212, 0.095);
+      --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.32);
+      --shadow-btn: 0 4px 16px rgba(0, 0, 0, 0.42);
+      --shadow-float: 0 8px 28px rgba(0, 0, 0, 0.48);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+      overflow-x: clip;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-serif);
+      font-size: 15.5px;
+      line-height: 1.75;
+      font-optical-sizing: auto;
+      font-feature-settings: "kern" 1, "liga" 1;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: clip;
+      transition: background-color 0.22s ease, color 0.22s ease;
+    }
+
+    ::selection {
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; }
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.84em;
+      background: var(--bg-soft);
+      color: var(--ink);
+      padding: 1.5px 6px;
+      border-radius: var(--r-xs);
+      border: 1px solid var(--line);
+      overflow-wrap: break-word;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container);
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+
+    /* ================= Header ================= */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: var(--z-header);
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .header-inner {
+      height: var(--header-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+    .brand-mark {
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+    }
+    .brand-mark svg {
+      width: 19px;
+      height: 19px;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .brand:hover .brand-mark svg { transform: rotate(60deg); }
+
+    .crumb-sep {
+      color: var(--ink-3);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .crumb-link,
+    .crumb-path {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--ink-2);
+      white-space: nowrap;
+      transition: color 0.16s ease;
+    }
+    .crumb-link {
+      flex-shrink: 0;
+    }
+    .crumb-link:hover {
+      color: var(--accent-strong);
+      text-decoration: underline;
+    }
+    .crumb-path {
+      color: var(--ink-3);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .crumb-back {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-2);
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
+      padding: 3px 9px;
+      border-radius: var(--r-pill);
+      white-space: nowrap;
+      transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+    }
+    .crumb-back:hover {
+      color: var(--ink);
+      border-color: var(--line-strong);
+      background: var(--bg-hover);
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-shrink: 0;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+    .nav-links a {
+      padding: 4px 0;
+      transition: color 0.18s ease;
+    }
+    .nav-links a:hover { color: var(--accent-strong); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-btn {
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+    }
+    .icon-btn:hover {
+      color: var(--ink);
+      border-color: var(--line-strong);
+      background: var(--bg-soft);
+    }
+
+    /* ================= Hero ================= */
+    .hero-wrap {
+      position: relative;
+      border-bottom: 1px solid var(--line);
+      background-image:
+        radial-gradient(ellipse 52% 72% at 78% 36%, var(--hero-glow), transparent 72%),
+        radial-gradient(var(--dot-grid) 1px, transparent 1px);
+      background-size: 100% 100%, 24px 24px;
+    }
+    .hero-wrap::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, transparent 58%, var(--bg) 100%);
+    }
+    .hero {
+      position: relative;
+      z-index: 1;
+      padding-top: 52px;
+      padding-bottom: 46px;
+    }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.06em;
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 4px 12px;
+      border-radius: var(--r-pill);
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-family: var(--font-serif);
+      font-size: clamp(30px, 4.3vw, 42px);
+      font-weight: 500;
+      line-height: 1.24;
+      letter-spacing: -0.022em;
+      color: var(--ink);
+    }
+    .hero-subtitle {
+      margin: 0 0 18px;
+      font-family: var(--font-serif);
+      font-size: clamp(17px, 2.2vw, 20px);
+      font-weight: 400;
+      color: var(--accent-strong);
+    }
+    .hero-lead {
+      margin: 0 0 26px;
+      max-width: 780px;
+      font-size: 15.8px;
+      line-height: 1.82;
+      color: var(--ink-2);
+    }
+
+    /* Hero KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 13px 15px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-k {
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      color: var(--ink-3);
+      margin-bottom: 4px;
+    }
+    .kpi-v {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+    .kpi-v.teal { color: var(--teal); }
+    .kpi-v.rose { color: var(--rose); }
+    .kpi-v.accent { color: var(--accent-strong); }
+    .kpi-sub {
+      margin-top: 5px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--ink-2);
+      line-height: 1.48;
+    }
+
+    /* TL;DR Golden Grid */
+    .golden-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .golden-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--rose);
+      border-radius: var(--r-md);
+      padding: 15px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .golden-card.seta { border-left-color: var(--teal); }
+    .golden-label {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.04em;
+      color: var(--rose);
+      margin-bottom: 6px;
+    }
+    .golden-card.seta .golden-label { color: var(--teal); }
+    .golden-card h3 {
+      margin: 0 0 6px;
+      font-family: var(--font-serif);
+      font-size: 16.5px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .golden-card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-2);
+      line-height: 1.68;
+    }
+
+    /* ================= Sections ================= */
+    section.block {
+      padding-top: 50px;
+      padding-bottom: 8px;
+      scroll-margin-top: calc(var(--header-h) + 14px);
+    }
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 25px;
+      font-weight: 500;
+      letter-spacing: -0.018em;
+    }
+    .sec-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      margin-right: 10px;
+    }
+    .sec-note {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+    .sec-intro {
+      margin: 0 0 18px;
+      font-size: 15px;
+      color: var(--ink-2);
+      line-height: 1.75;
+    }
+
+    .sub-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin: 28px 0 12px;
+    }
+    .sub-head:first-of-type { margin-top: 8px; }
+    .sub-head h3 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 18.5px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .sub-tag {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 2px 9px;
+      border-radius: var(--r-pill);
+    }
+
+    /* ================= Stacked Composition Bar ================= */
+    .panel-box {
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+    }
+    .panel-title {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 12px;
+    }
+    .panel-title span.sub {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--ink-3);
+    }
+    .stacked-track {
+      display: flex;
+      width: 100%;
+      height: 22px;
+      border-radius: var(--r-sm);
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: var(--bg-soft);
+    }
+    .seg {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--bg);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .seg-so { width: 24.96%; background: var(--accent-strong); }
+    .seg-unix { width: 12.31%; background: var(--teal); }
+    .seg-kaggle { width: 17.17%; background: var(--accent-mid); }
+    .seg-ubuntu { width: 39.33%; background: var(--ink-3); opacity: 0.38; color: var(--ink); }
+    .seg-nl2bash { width: 6.24%; background: var(--ink-3); opacity: 0.22; color: var(--ink); }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      margin-top: 12px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      color: var(--ink-2);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .legend-item strong {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* ================= Responsive Data Tables ================= */
+    .table-wrap {
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+    }
+    table.ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.58;
+    }
+    table.ref-table th,
+    table.ref-table td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    table.ref-table th {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+      background: var(--bg-soft);
+      white-space: nowrap;
+    }
+    table.ref-table tr:last-child td { border-bottom: none; }
+    table.ref-table td .cell-val { display: contents; }
+    table.ref-table tr.hl td {
+      background: var(--teal-soft);
+    }
+    table.ref-table tr.summary-row td {
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+    .num {
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+    .num-good { font-family: var(--font-mono); font-weight: 600; color: var(--teal); }
+    .num-bad { font-family: var(--font-mono); font-weight: 600; color: var(--rose); }
+    .num-accent { font-family: var(--font-mono); font-weight: 600; color: var(--accent-strong); }
+
+    /* Callouts */
+    .callout {
+      margin: 14px 0 6px;
+      padding: 12px 16px;
+      border-radius: 0 var(--r-sm) var(--r-sm) 0;
+      border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+      font-family: var(--font-sans);
+      font-size: 13.8px;
+      line-height: 1.66;
+      color: var(--ink);
+    }
+    .callout.teal { border-left-color: var(--teal); background: var(--teal-soft); }
+    .callout.amber { border-left-color: var(--amber); background: var(--amber-soft); }
+    .callout.rose { border-left-color: var(--rose); background: var(--rose-soft); }
+
+    /* ================= Bar Charts (Enrichment & SO Tags) ================= */
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .bar-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .bar-card h4 {
+      margin: 0 0 4px;
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .bar-card-sub {
+      margin: 0 0 14px;
+      font-family: var(--font-sans);
+      font-size: 12.2px;
+      color: var(--ink-3);
+    }
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(112px, 142px) minmax(0, 1fr) 52px;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .bar-name {
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bar-track {
+      height: 8px;
+      border-radius: var(--r-pill);
+      background: var(--bg-soft);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: var(--r-pill);
+    }
+    .bar-fill.teal { background: var(--teal); }
+    .bar-fill.rose { background: var(--rose); }
+    .bar-fill.accent { background: var(--accent); }
+    .bar-val {
+      text-align: right;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+    .bar-val.teal { color: var(--teal); }
+    .bar-val.rose { color: var(--rose); }
+    .bar-footnote {
+      margin: 12px 0 0;
+      padding-top: 10px;
+      border-top: 1px dashed var(--line-strong);
+      font-family: var(--font-sans);
+      font-size: 12.2px;
+      color: var(--ink-2);
+      line-height: 1.55;
+    }
+
+    /* SO Top 12 Tags Grid */
+    .so-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .so-chip {
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: var(--r-sm);
+      padding: 10px 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .so-chip-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+    .so-chip-name { color: var(--ink); font-weight: 500; }
+    .so-chip-cnt { color: var(--accent-strong); font-weight: 600; }
+
+    /* 3-Column Pattern Cards */
+    .card-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .pattern-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 17px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .pattern-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: var(--r-pill);
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      border: 1px solid var(--accent-border);
+      margin-bottom: 10px;
+    }
+    .pattern-card h4 {
+      margin: 0 0 8px;
+      font-family: var(--font-serif);
+      font-size: 16.5px;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.38;
+    }
+    .pattern-card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-2);
+      line-height: 1.66;
+    }
+
+    /* ================= Counterexamples Filter & Cards ================= */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      margin-bottom: 18px;
+    }
+    .filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--bg-elev);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: var(--r-pill);
+      cursor: pointer;
+      transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+    }
+    .chip-btn:hover {
+      border-color: var(--line-strong);
+      color: var(--ink);
+      background: var(--bg-hover);
+    }
+    .chip-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent-strong);
+      font-weight: 600;
+    }
+    .filter-count {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .cases-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .case-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .case-card.boundary {
+      border-color: var(--amber-border);
+    }
+    .case-card.hidden { display: none; }
+
+    .case-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .case-title-wrap {
+      min-width: 0;
+    }
+    .case-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent-strong);
+      margin-bottom: 4px;
+    }
+    .case-card.boundary .case-num { color: var(--amber); }
+    .case-head h3 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 500;
+      line-height: 1.38;
+      color: var(--ink);
+    }
+    .verdict-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: var(--r-pill);
+      background: var(--rose-soft);
+      border: 1px solid var(--rose-border);
+      color: var(--rose);
+      white-space: nowrap;
+    }
+    .case-card.boundary .verdict-pill {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+
+    .case-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      margin-bottom: 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+    .ext-link {
+      color: var(--accent-strong);
+      border-bottom: 1px dashed var(--accent-border);
+      transition: color 0.16s ease, border-color 0.16s ease;
+    }
+    .ext-link:hover {
+      color: var(--accent);
+      border-bottom-style: solid;
+    }
+    .tag-row {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .mini-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      background: var(--bg-soft);
+      padding: 1px 7px;
+      border-radius: var(--r-xs);
+    }
+
+    .case-compare {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .compare-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: var(--r-sm);
+      padding: 12px 14px;
+    }
+    .compare-box.synth {
+      border-color: var(--teal-border);
+      background: color-mix(in srgb, var(--teal-soft) 45%, var(--bg));
+    }
+    .compare-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--ink-3);
+      margin-bottom: 6px;
+    }
+    .compare-box.synth .compare-label { color: var(--teal); }
+    .compare-box p {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.66;
+      color: var(--ink-2);
+    }
+
+    .case-reflect {
+      padding: 10px 13px;
+      border-radius: 0 var(--r-sm) var(--r-sm) 0;
+      border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+      font-family: var(--font-sans);
+      font-size: 13.2px;
+      line-height: 1.62;
+      color: var(--ink);
+    }
+    .case-card.boundary .case-reflect {
+      border-left-color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    /* ================= Roadmap Layers ================= */
+    .roadmap-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .step-layer {
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: 50px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+      box-shadow: var(--shadow-sm);
+    }
+    .layer-idx {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-strong);
+      flex-shrink: 0;
+    }
+    .step-layer h3 {
+      margin: 0 0 8px;
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .step-layer ul {
+      margin: 0;
+      padding-left: 18px;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      color: var(--ink-2);
+      line-height: 1.68;
+    }
+    .step-layer li { margin-bottom: 5px; }
+    .step-layer li:last-child { margin-bottom: 0; }
+    .threshold-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 8px 0 4px;
+    }
+    .th-pill {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: var(--r-xs);
+      background: var(--teal-soft);
+      border: 1px solid var(--teal-border);
+      color: var(--teal);
+    }
+
+    /* ================= Context Footer Nav & Site Footer ================= */
+    .context-nav {
+      margin-top: 52px;
+      padding: 18px 20px;
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+    }
+    .context-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .ctx-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      color: var(--ink-2);
+      font-size: 12.5px;
+      transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+    }
+    .ctx-pill:hover {
+      border-color: var(--accent-border);
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+    }
+    .ctx-label {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+      margin-right: 4px;
+    }
+
+    .site-footer {
+      margin-top: 52px;
+      border-top: 1px solid var(--line);
+      padding: 28px 0 max(32px, env(safe-area-inset-bottom));
+      color: var(--ink-3);
+      font-family: var(--font-serif);
+      font-size: 13.5px;
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+    }
+    .footer-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .footer-flake {
+      display: inline-flex;
+      align-items: center;
+      color: var(--accent);
+    }
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+    .footer-links a:hover { color: var(--accent-strong); }
+
+    /* ================= Mobile Quick-Jump TOC & Back-to-Top ================= */
+    .mobile-toc {
+      display: none;
+    }
+    .back-top-btn {
+      position: fixed;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(18px, env(safe-area-inset-bottom));
+      z-index: var(--z-float);
+      appearance: none;
+      border: 1px solid var(--accent-border);
+      background: color-mix(in srgb, var(--bg-elev) 90%, var(--accent-soft));
+      color: var(--accent-strong);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: var(--r-pill);
+      box-shadow: var(--shadow-float);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .back-top-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    /* ================= Responsive ================= */
+    @media (max-width: 860px) {
+      .container { padding-left: 22px; padding-right: 22px; }
+      .nav-links { display: none; }
+      .mobile-toc {
+        display: block;
+        position: sticky;
+        top: var(--header-h);
+        z-index: 25;
+        background: color-mix(in srgb, var(--bg) 90%, transparent);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--line);
+      }
+      .mobile-toc-inner {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        -webkit-mask-image: linear-gradient(to right, #000 92%, transparent 100%);
+        mask-image: linear-gradient(to right, #000 92%, transparent 100%);
+      }
+      .mobile-toc-inner::-webkit-scrollbar { display: none; }
+      .mobile-toc-inner a {
+        flex: 0 0 auto;
+        font-family: var(--font-sans);
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--ink-2);
+        background: var(--bg-elev);
+        border: 1px solid var(--line);
+        padding: 4px 11px;
+        border-radius: var(--r-pill);
+        white-space: nowrap;
+        transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+      }
+      .mobile-toc-inner a:hover,
+      .mobile-toc-inner a:active {
+        color: var(--accent-strong);
+        border-color: var(--accent-border);
+        background: var(--accent-soft);
+      }
+      section.block { scroll-margin-top: calc(var(--header-h) + 52px); }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .golden-grid { grid-template-columns: 1fr; }
+      .split-grid { grid-template-columns: 1fr; }
+      .so-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .card-grid-3 { grid-template-columns: 1fr; }
+      .case-compare { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      :root { --header-h: 58px; }
+      body { font-size: 15px; line-height: 1.72; }
+      .container {
+        padding-left: max(18px, env(safe-area-inset-left));
+        padding-right: max(18px, env(safe-area-inset-right));
+      }
+      .header-inner { gap: 10px; }
+      .brand { font-size: 16px; gap: 7px; }
+      .brand-mark { width: 19px; height: 19px; }
+      .brand-mark svg { width: 18px; height: 18px; }
+      .crumb-sep, .crumb-link, .crumb-path { display: none; }
+      .crumb-back { display: inline-flex; font-size: 11.5px; padding: 3px 8px; }
+      .nav-right { gap: 10px; }
+      .icon-btn { width: 36px; height: 36px; }
+
+      .hero { padding-top: 24px; padding-bottom: 32px; }
+      .kicker { font-size: 11px; margin-bottom: 14px; }
+      .hero h1 { font-size: clamp(25px, 7.6vw, 33px); margin-bottom: 6px; }
+      .hero-subtitle { font-size: 16px; margin-bottom: 14px; }
+      .hero-lead { font-size: 14.8px; line-height: 1.75; margin-bottom: 20px; }
+
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-bottom: 14px; }
+      .kpi-card { padding: 11px 12px; }
+      .kpi-k { font-size: 11px; }
+      .kpi-v { font-size: 16px; overflow-wrap: anywhere; }
+      .kpi-sub { font-size: 11.5px; line-height: 1.44; }
+      .golden-card { padding: 13px 14px; }
+      .golden-card h3 { font-size: 15.5px; }
+      .golden-card p { font-size: 13.8px; }
+
+      section.block { padding-top: 34px; }
+      .sec-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        margin-bottom: 16px;
+        padding-bottom: 10px;
+      }
+      .sec-head h2 { font-size: 20.5px; line-height: 1.32; }
+      .sec-note { font-size: 12px; overflow-wrap: anywhere; }
+      .sec-intro { font-size: 14.5px; }
+
+      .sub-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        margin: 22px 0 10px;
+      }
+      .sub-head h3 { font-size: 16.5px; line-height: 1.38; }
+
+      .panel-box { padding: 13px 14px; }
+      .stacked-track { height: 16px; }
+      .seg { font-size: 0; color: transparent; }
+      .legend-row { gap: 7px 12px; font-size: 12px; margin-top: 10px; }
+
+      .bar-card { padding: 14px; }
+      .bar-row { grid-template-columns: minmax(90px, 116px) minmax(0, 1fr) 44px; gap: 8px; font-size: 11.5px; }
+      .so-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .so-chip { padding: 9px 10px; }
+      .so-chip-top { font-size: 11.8px; }
+      .pattern-card { padding: 14px 15px; }
+
+      /* Swipeable filter chips matching homepage tabs */
+      .filter-bar { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 14px; }
+      .filter-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+      }
+      .filter-chips::-webkit-scrollbar { display: none; }
+      .chip-btn { flex: 0 0 auto; min-height: 34px; padding: 6px 12px; font-size: 12.5px; }
+      .filter-count { font-size: 11.5px; }
+
+      .case-card { padding: 14px; }
+      .case-head { gap: 8px; padding-bottom: 10px; margin-bottom: 10px; }
+      .case-head h3 { font-size: 16px; }
+      .verdict-pill { white-space: normal; font-size: 11px; }
+      .case-meta { gap: 6px 10px; font-size: 11.5px; margin-bottom: 10px; }
+      .compare-box { padding: 11px 12px; }
+      .compare-box p { font-size: 13.5px; line-height: 1.62; }
+      .compare-box code,
+      .case-reflect code { overflow-wrap: anywhere; }
+      .case-reflect { font-size: 13px; padding: 9px 11px; }
+
+      .step-layer { grid-template-columns: 1fr; gap: 10px; padding: 14px; }
+      .layer-idx { width: auto; height: auto; padding: 3px 10px; justify-self: start; }
+      .step-layer h3 { font-size: 16.5px; }
+      .step-layer ul { font-size: 13.8px; padding-left: 16px; }
+      .th-pill { font-size: 11px; padding: 3px 8px; }
+
+      /* Stacked card tables on narrow mobile */
+      .table-wrap { background: transparent; border: none; box-shadow: none; }
+      table.ref-table, table.ref-table tbody { display: block; width: 100%; }
+      table.ref-table thead { display: none; }
+      table.ref-table tr {
+        display: block;
+        background: var(--bg-elev);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        padding: 12px 13px;
+        margin-bottom: 10px;
+        box-shadow: var(--shadow-sm);
+      }
+      table.ref-table tr.hl { background: var(--teal-soft); border-color: var(--teal-border); }
+      table.ref-table tr.summary-row { background: var(--accent-soft); border-color: var(--accent-border); }
+      table.ref-table td {
+        display: grid;
+        grid-template-columns: 92px minmax(0, 1fr);
+        gap: 8px;
+        padding: 6px 0;
+        border-bottom: 1px dashed var(--line);
+        font-size: 12.8px;
+      }
+      table.ref-table tr.hl td,
+      table.ref-table tr.summary-row td { background: transparent; }
+      table.ref-table td:last-child { border-bottom: none; padding-bottom: 0; }
+      table.ref-table td::before {
+        content: attr(data-label);
+        font-family: var(--font-sans);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--ink-3);
+      }
+      table.ref-table td .cell-val { display: block; min-width: 0; overflow-wrap: break-word; }
+      table.ref-table td .cell-val code { overflow-wrap: anywhere; }
+      table.ref-table td:first-child {
+        display: block;
+        padding: 0 0 8px;
+        margin-bottom: 2px;
+        border-bottom: 1px solid var(--line-strong);
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--ink);
+      }
+      table.ref-table td:first-child::before { display: none; }
+
+      .context-nav {
+        margin-top: 36px;
+        padding: 14px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+      .context-links { gap: 8px; }
+      .ctx-label { width: 100%; margin-right: 0; }
+      .ctx-pill { min-height: 34px; padding: 6px 12px; }
+
+      .site-footer { margin-top: 36px; padding: 24px 0 max(28px, env(safe-area-inset-bottom)); }
+      .footer-inner { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .footer-links { flex-wrap: wrap; gap: 10px 16px; }
+    }
+
+    @media (max-width: 380px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .so-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-wrap">
+        <a class="brand" href="/" aria-label="返回 proudsnow傲雪 主页">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <g><line x1="12" y1="2.8" x2="12" y2="21.2"></line><path d="M9.7 5.2 L12 7.4 L14.3 5.2 M9.7 18.8 L12 16.6 L14.3 18.8"></path></g>
+              <g transform="rotate(60 12 12)"><line x1="12" y1="2.8" x2="12" y2="21.2"></line><path d="M9.7 5.2 L12 7.4 L14.3 5.2 M9.7 18.8 L12 16.6 L14.3 18.8"></path></g>
+              <g transform="rotate(120 12 12)"><line x1="12" y1="2.8" x2="12" y2="21.2"></line><path d="M9.7 5.2 L12 7.4 L14.3 5.2 M9.7 18.8 L12 16.6 L14.3 18.8"></path></g>
+              <circle cx="12" cy="12" r="1.45" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"></circle>
+            </svg>
+          </span>
+          <span>proudsnow傲雪</span>
+        </a>
+        <span class="crumb-sep" aria-hidden="true">/</span>
+        <a class="crumb-link" href="/betta/">betta</a>
+        <span class="crumb-sep" aria-hidden="true">/</span>
+        <a class="crumb-link" href="/betta/analysis/">analysis</a>
+        <span class="crumb-sep" aria-hidden="true">/</span>
+        <span class="crumb-path" aria-current="page">seta-seed-analysis</span>
+        <a class="crumb-back" href="/betta/analysis/" aria-label="返回 analysis 目录">← analysis</a>
+      </div>
+
+      <div class="nav-right">
+        <nav class="nav-links" aria-label="页内导航">
+          <a href="#recovery">数据反查</a>
+          <a href="#findings">四大特点</a>
+          <a href="#comparison">方案对比</a>
+          <a href="#cases">六个反例</a>
+          <a href="#roadmap">落地指导</a>
+        </nav>
+        <div class="header-actions">
+          <a class="icon-btn" href="https://github.com/ProudAurora/betta" target="_blank" rel="noopener noreferrer" title="GitHub ProudAurora/betta" aria-label="GitHub BETTA">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
+            </svg>
+          </a>
+          <button class="icon-btn" id="themeToggle" type="button" title="切换浅色/深色主题" aria-label="切换主题">
+            <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-toc" aria-label="移动端章节快捷导航">
+    <div class="container mobile-toc-inner">
+      <a href="#recovery">01 数据反查</a>
+      <a href="#findings">02 四大特点</a>
+      <a href="#comparison">03 方案对比</a>
+      <a href="#cases">04 六个反例</a>
+      <a href="#roadmap">05 落地指导</a>
+    </div>
+  </nav>
+
+  <main>
+    <section class="hero-wrap">
+      <div class="container hero">
+        <div class="kicker">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <g><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+            <g transform="rotate(60 12 12)"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+            <g transform="rotate(120 12 12)"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+          </svg>
+          <span>BETTA · ANALYSIS · 2026-12-03</span>
+        </div>
+        <h1>SETA-Env 原始种子逆向分析</h1>
+        <p class="hero-subtitle">SETA 的设计特点与 BETTA 筛选方案反思</p>
+        <p class="hero-lead">
+          基于公开仓库 <code>camel-ai/SETA-Env</code>（4,567 个任务）中嵌入的原站 ID，通过官方 Stack Exchange API v2.3 100% 精准反查得到 <b>1,318 篇完整 Q&amp;A 原帖</b>（<code>unix_linux_se</code> 445 篇 + <code>stack_overflow</code> 873 篇）及 <b>641 条 Kaggle Notebook 链接</b>（合计覆盖全库 <b>54.4% / 2,486 个任务</b>），并与我们此前按全站最高票抓取的 1,000 条 <code>unix_linux_se</code> 基线样本进行定量与案例对照。
+        </p>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-k">反查覆盖 SETA-Env 全库</div>
+            <div class="kpi-v accent">54.4%</div>
+            <div class="kpi-sub"><code>2,486 / 4,567</code> 个任务（1,318 篇 Q&amp;A + 641 条 Kaggle URL）</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-k">已采纳答案硬门槛</div>
+            <div class="kpi-v teal">100.0%</div>
+            <div class="kpi-sub">Unix.SE <code>445/445</code> &amp; SO <code>873/873</code> 全部具备 Accepted Answer</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-k">与全站 Top 1,000 重合度</div>
+            <div class="kpi-v">27.9%</div>
+            <div class="kpi-sub">仅 <code>124 / 445</code> 重合，高票榜与 SETA 采样池高度错位</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-k">初版 Stage 0a 误杀率</div>
+            <div class="kpi-v rose">30.3%–34.9%</div>
+            <div class="kpi-sub">误杀 Unix.SE <code>135</code> 条、Stack Overflow <code>305</code> 条真实胜出种子</div>
+          </div>
+        </div>
+
+        <div class="golden-grid">
+          <div class="golden-card">
+            <div class="golden-label">TL;DR · 我们的核心误区</div>
+            <h3>原题搬运工思维（初版 Stage 0a）</h3>
+            <p>假设原始帖子需几乎原封不动搬进 Docker 容器，因此设置了严格静态黑名单（禁 <code>macos</code> / <code>x11</code> / <code>gnome</code> / 概念标题 / 低赞 / 短文）并按全站最高票抓取 Top 1,000。结果不仅误杀了 <b>30.3%–34.9%</b> 的 SETA 真实胜出种子，还因高票榜天然偏向入门科普，使保留池挤满 <code>bash</code>/<code>shell</code> 基础常识题。</p>
+          </div>
+          <div class="golden-card seta">
+            <div class="golden-label">TL;DR · SETA 真实设计哲学</div>
+            <h3>领域灵感触发器（Domain Seed）+ 强模型升维</h3>
+            <p>SETA 并不直接复现原帖，而是以「有采纳答案（100% 硬门槛）」为基础，按领域广度采集大量<b>中低赞细分技术帖</b>，再由 Stage 1/2 彻底重构为<b>多文件、无头可验证、确定性 pytest 判分</b>的工程排错环境。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Data Recovery -->
+    <section class="container block" id="recovery">
+      <div class="sec-head">
+        <h2><span class="sec-num">01</span>数据反查概览：从 SETA-Env 找回了什么</h2>
+        <span class="sec-note">脚本：<code>scripts/recover_seta_seeds.py</code> · 存储：<code>data/seta-recovered-seeds/</code></span>
+      </div>
+
+      <p class="sec-intro">
+        公开数据集 <code>camel-ai/SETA-Env</code>（<code>SETA_Synth</code> + <code>SETA_Evolve</code>）共包含 <b>4,567</b> 个任务，其目录命名直接保留了部分数据源的原始 ID，使我们得以精准还原过半任务的最初灵感来源。
+      </p>
+
+      <div class="panel-box">
+        <div class="panel-title">
+          <span>SETA-Env 4,567 个任务的数据源分布与反查可映射占比</span>
+          <span class="sub">可精准对应合计 2,486 / 4,567（54.4%）</span>
+        </div>
+        <div class="stacked-track" role="img" aria-label="SETA-Env 任务数据源比例条：stack_overflow 1140、unix_linux_se 562、kaggle_notebook 784、ask_ubuntu 1796、nl2bash 285">
+          <div class="seg seg-so" title="stack_overflow: 1,140 任务 (25.0%)">SO 1,140</div>
+          <div class="seg seg-unix" title="unix_linux_se: 562 任务 (12.3%)">Unix 562</div>
+          <div class="seg seg-kaggle" title="kaggle_notebook: 784 任务 (17.2%)">Kaggle 784</div>
+          <div class="seg seg-ubuntu" title="ask_ubuntu: 1,796 任务 (39.3%，本地顺序编号)">AskUbuntu 1,796</div>
+          <div class="seg seg-nl2bash" title="nl2bash: 285 任务 (6.2%，本地顺序编号)">nl2bash</div>
+        </div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="legend-dot" style="background: var(--accent-strong);"></span><code>stack_overflow</code> <strong>1,140</strong> (873 种子)</span>
+          <span class="legend-item"><span class="legend-dot" style="background: var(--teal);"></span><code>unix_linux_se</code> <strong>562</strong> (445 种子)</span>
+          <span class="legend-item"><span class="legend-dot" style="background: var(--accent-mid);"></span><code>kaggle_notebook</code> <strong>784</strong> (641 URL)</span>
+          <span class="legend-item"><span class="legend-dot" style="background: var(--ink-3); opacity: 0.45;"></span><code>ask_ubuntu</code> <strong>1,796</strong> (不可按 ID 直连)</span>
+          <span class="legend-item"><span class="legend-dot" style="background: var(--ink-3); opacity: 0.25;"></span><code>nl2bash</code> <strong>285</strong> (不可按 ID 直连)</span>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>来源</th>
+              <th>独立原种子数</th>
+              <th>找回完整正文 + 采纳答案</th>
+              <th>覆盖 SETA-Env 任务数</th>
+              <th>命名与反查方式</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="来源"><div class="cell-val"><code>unix_linux_se</code></div></td>
+              <td data-label="独立原种子数"><div class="cell-val"><span class="num">445</span></div></td>
+              <td data-label="找回正文 + 答案"><div class="cell-val"><span class="num-good">445 / 445（100%）</span></div></td>
+              <td data-label="覆盖任务数"><div class="cell-val"><span class="num">562</span></div></td>
+              <td data-label="命名与反查方式"><div class="cell-val"><code>unix_linux_se__&lt;qid&gt;</code> → Stack Exchange API</div></td>
+            </tr>
+            <tr>
+              <td data-label="来源"><div class="cell-val"><code>stack_overflow</code></div></td>
+              <td data-label="独立原种子数"><div class="cell-val"><span class="num">873</span></div></td>
+              <td data-label="找回正文 + 答案"><div class="cell-val"><span class="num-good">873 / 873（100%）</span></div></td>
+              <td data-label="覆盖任务数"><div class="cell-val"><span class="num">1,140</span></div></td>
+              <td data-label="命名与反查方式"><div class="cell-val"><code>stack_overflow__&lt;qid&gt;</code> → Stack Exchange API</div></td>
+            </tr>
+            <tr>
+              <td data-label="来源"><div class="cell-val"><code>kaggle_notebook</code></div></td>
+              <td data-label="独立原种子数"><div class="cell-val"><span class="num">641</span></div></td>
+              <td data-label="找回正文 + 答案"><div class="cell-val">641 条精确 Kaggle URL</div></td>
+              <td data-label="覆盖任务数"><div class="cell-val"><span class="num">784</span></div></td>
+              <td data-label="命名与反查方式"><div class="cell-val"><code>kaggle_notebook__&lt;user&gt;_&lt;slug&gt;</code></div></td>
+            </tr>
+            <tr>
+              <td data-label="来源"><div class="cell-val"><code>ask_ubuntu</code></div></td>
+              <td data-label="独立原种子数"><div class="cell-val"><span class="num">1,183</span></div></td>
+              <td data-label="找回正文 + 答案"><div class="cell-val">不可按 ID 直连</div></td>
+              <td data-label="覆盖任务数"><div class="cell-val"><span class="num">1,796</span></div></td>
+              <td data-label="命名与反查方式"><div class="cell-val">本地顺序编号（<code>0, 1, 10...</code>）</div></td>
+            </tr>
+            <tr>
+              <td data-label="来源"><div class="cell-val"><code>nl2bash</code></div></td>
+              <td data-label="独立原种子数"><div class="cell-val"><span class="num">285</span></div></td>
+              <td data-label="找回正文 + 答案"><div class="cell-val">不可按 ID 直连</div></td>
+              <td data-label="覆盖任务数"><div class="cell-val"><span class="num">285</span></div></td>
+              <td data-label="命名与反查方式"><div class="cell-val">本地顺序编号（<code>001, 003...</code>）</div></td>
+            </tr>
+            <tr class="summary-row">
+              <td data-label="来源"><div class="cell-val">可精准对应合计</div></td>
+              <td data-label="独立原种子数"><div class="cell-val"><span class="num">1,959</span></div></td>
+              <td data-label="找回正文 + 答案"><div class="cell-val">1,318 篇 Q&amp;A + 641 URL</div></td>
+              <td data-label="覆盖任务数"><div class="cell-val"><span class="num-accent">2,486 / 4,567（54.4%）</span></div></td>
+              <td data-label="命名与反查方式"><div class="cell-val">精确映射至 <code>SETA_Synth</code> / <code>SETA_Evolve</code></div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 2: 4 Findings -->
+    <section class="container block" id="findings">
+      <div class="sec-head">
+        <h2><span class="sec-num">02</span>SETA 种子选取的 4 大设计特点（数据实证）</h2>
+        <span class="sec-note">1,318 篇 SETA 种子 vs 全站 Top 1,000 <code>unix_linux_se</code> 基线</span>
+      </div>
+
+      <!-- Finding 1 -->
+      <div class="sub-head">
+        <h3>特点 1：100% 强制要求「已采纳答案」，但对赞数极度宽容</h3>
+        <span class="sub-tag">重合度仅 27.9%（124 / 445）</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>量化维度</th>
+              <th>SETA <code>unix_linux_se</code> (445)</th>
+              <th>全站 Top 1,000 <code>unix</code></th>
+              <th>SETA <code>stack_overflow</code> (873)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="hl">
+              <td data-label="量化维度"><div class="cell-val">已采纳答案比例</div></td>
+              <td data-label="SETA Unix.SE"><div class="cell-val"><span class="num-good">100.0%</span>（445 / 445）</div></td>
+              <td data-label="Top 1,000 Unix"><div class="cell-val"><span class="num">87.0%</span></div></td>
+              <td data-label="SETA SO"><div class="cell-val"><span class="num-good">100.0%</span>（873 / 873）</div></td>
+            </tr>
+            <tr>
+              <td data-label="量化维度"><div class="cell-val">问题赞数 (<code>q_score</code>)</div></td>
+              <td data-label="SETA Unix.SE"><div class="cell-val">min=5 / p25=25 / <b>med=57</b> / p75=130</div></td>
+              <td data-label="Top 1,000 Unix"><div class="cell-val">min=107 / p25=126 / <b>med=169</b> / p75=254</div></td>
+              <td data-label="SETA SO"><div class="cell-val">min=<b>2</b> / p25=<b>8</b> / <b>med=71</b> / p75=315</div></td>
+            </tr>
+            <tr>
+              <td data-label="量化维度"><div class="cell-val">答案赞数 (<code>a_score</code>)</div></td>
+              <td data-label="SETA Unix.SE"><div class="cell-val">min=0 / p25=24 / <b>med=59</b> / p75=119</div></td>
+              <td data-label="Top 1,000 Unix"><div class="cell-val">min=-1 / p25=94 / <b>med=166</b> / p75=273</div></td>
+              <td data-label="SETA SO"><div class="cell-val">min=0 / p25=<b>8</b> / <b>med=73</b> / p75=374</div></td>
+            </tr>
+            <tr>
+              <td data-label="量化维度"><div class="cell-val">问题纯文本字数</div></td>
+              <td data-label="SETA Unix.SE"><div class="cell-val">min=62 / p25=251 / <b>med=411</b></div></td>
+              <td data-label="Top 1,000 Unix"><div class="cell-val">min=46 / p25=215 / <b>med=354</b></div></td>
+              <td data-label="SETA SO"><div class="cell-val">min=<b>39</b> / p25=287 / <b>med=540</b></div></td>
+            </tr>
+            <tr>
+              <td data-label="量化维度"><div class="cell-val">答案纯文本字数</div></td>
+              <td data-label="SETA Unix.SE"><div class="cell-val">min=38 / p25=400 / <b>med=784</b></div></td>
+              <td data-label="Top 1,000 Unix"><div class="cell-val">min=0 / p25=253 / <b>med=644</b></div></td>
+              <td data-label="SETA SO"><div class="cell-val">min=<b>21</b> / p25=409 / <b>med=759</b></div></td>
+            </tr>
+            <tr>
+              <td data-label="量化维度"><div class="cell-val">代码块数量</div></td>
+              <td data-label="SETA Unix.SE"><div class="cell-val">p25=1 / <b>med=2</b> / p75=4</div></td>
+              <td data-label="Top 1,000 Unix"><div class="cell-val">p25=1 / <b>med=2</b> / p75=4</div></td>
+              <td data-label="SETA SO"><div class="cell-val">p25=1 / <b>med=2</b> / p75=4</div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout teal">
+        <b>核心结论</b>：SETA 绝不是从高票排行榜上「掐尖」，而是大量吸收了赞数在 <b>2～130</b> 之间的真实细分工程问题。超高票老帖往往是入门常识与科普，反而不如中等 / 低票问题贴近真实排错。
+      </div>
+
+      <!-- Finding 2 -->
+      <div class="sub-head">
+        <h3>特点 2：刻意压低 <code>bash</code>/<code>shell</code> 泛滥标签，追求领域多样性</h3>
+        <span class="sub-tag">富集比 = P(tag | SETA) / P(tag | Top1000)</span>
+      </div>
+
+      <div class="split-grid">
+        <div class="bar-card">
+          <h4>显著富集的领域标签</h4>
+          <p class="bar-card-sub">相对全站 Top 1,000 富集倍数（最高 3.71x）</p>
+          <div class="bar-list">
+            <div class="bar-row"><span class="bar-name">vim</span><div class="bar-track"><div class="bar-fill teal" style="width: 100%;"></div></div><span class="bar-val teal">3.71x</span></div>
+            <div class="bar-row"><span class="bar-name">password</span><div class="bar-track"><div class="bar-fill teal" style="width: 74.1%;"></div></div><span class="bar-val teal">2.75x</span></div>
+            <div class="bar-row"><span class="bar-name">package-management</span><div class="bar-track"><div class="bar-fill teal" style="width: 70.6%;"></div></div><span class="bar-val teal">2.62x</span></div>
+            <div class="bar-row"><span class="bar-name">awk</span><div class="bar-track"><div class="bar-fill teal" style="width: 68.2%;"></div></div><span class="bar-val teal">2.53x</span></div>
+            <div class="bar-row"><span class="bar-name">apt</span><div class="bar-track"><div class="bar-fill teal" style="width: 60.6%;"></div></div><span class="bar-val teal">2.25x</span></div>
+            <div class="bar-row"><span class="bar-name">memory</span><div class="bar-track"><div class="bar-fill teal" style="width: 50.4%;"></div></div><span class="bar-val teal">1.87x</span></div>
+            <div class="bar-row"><span class="bar-name">security</span><div class="bar-track"><div class="bar-fill teal" style="width: 49.3%;"></div></div><span class="bar-val teal">1.83x</span></div>
+            <div class="bar-row"><span class="bar-name">debian</span><div class="bar-track"><div class="bar-fill teal" style="width: 49.1%;"></div></div><span class="bar-val teal">1.82x</span></div>
+          </div>
+          <p class="bar-footnote">此外 <code>kvm</code> / <code>qemu</code> / <code>x11</code> / <code>gnome</code> 等特定子领域也在 SETA 种子集中显著高于 Top 1,000 基线。</p>
+        </div>
+
+        <div class="bar-card">
+          <h4>大幅降采样的泛滥标签</h4>
+          <p class="bar-card-sub">基础 Shell / 命令行入门标签被大幅压低权重</p>
+          <div class="bar-list">
+            <div class="bar-row"><span class="bar-name">directory</span><div class="bar-track"><div class="bar-fill rose" style="width: 8%;"></div></div><span class="bar-val rose">0.08x</span></div>
+            <div class="bar-row"><span class="bar-name">scripting</span><div class="bar-track"><div class="bar-fill rose" style="width: 20%;"></div></div><span class="bar-val rose">0.20x</span></div>
+            <div class="bar-row"><span class="bar-name">shell</span><div class="bar-track"><div class="bar-fill rose" style="width: 24%;"></div></div><span class="bar-val rose">0.24x</span></div>
+            <div class="bar-row"><span class="bar-name">bash</span><div class="bar-track"><div class="bar-fill rose" style="width: 28%;"></div></div><span class="bar-val rose">0.28x</span></div>
+            <div class="bar-row"><span class="bar-name">shell-script</span><div class="bar-track"><div class="bar-fill rose" style="width: 29%;"></div></div><span class="bar-val rose">0.29x</span></div>
+            <div class="bar-row"><span class="bar-name">quoting</span><div class="bar-track"><div class="bar-fill rose" style="width: 29%;"></div></div><span class="bar-val rose">0.29x</span></div>
+            <div class="bar-row"><span class="bar-name">io-redirection</span><div class="bar-track"><div class="bar-fill rose" style="width: 39%;"></div></div><span class="bar-val rose">0.39x</span></div>
+            <div class="bar-row"><span class="bar-name">command-line</span><div class="bar-track"><div class="bar-fill rose" style="width: 46%;"></div></div><span class="bar-val rose">0.46x</span></div>
+          </div>
+          <p class="bar-footnote">按全站高票抓取时，<code>bash</code> / <code>shell</code> 类帖子极易垄断保留池；SETA 通过主题配额避免任务同质化。</p>
+        </div>
+      </div>
+
+      <!-- Finding 3 -->
+      <div class="sub-head">
+        <h3>特点 3：多源互补，<code>stack_overflow</code> 覆盖大量非 Shell 的硬核工程与科学计算</h3>
+        <span class="sub-tag">SETA SO Top 12 标签（共 873 篇）</span>
+      </div>
+
+      <div class="so-grid">
+        <div class="so-chip"><div class="so-chip-top"><span class="so-chip-name">python</span><span class="so-chip-cnt">272</span></div><div class="bar-track"><div class="bar-fill accent" style="width: 100%;"></div></div></div>
+        <div class="so-chip"><div class="so-chip-top"><span class="so-chip-name">java</span><span class="so-chip-cnt">100</span></div><div class="bar-track"><div class="bar-fill accent" style="width: 36.8%;"></div></div></div>
+        <div class="so-chip"><div class="so-chip-top"><span class="so-chip-name">sql</span><span class="so-chip-cnt">88</span></div><div class="bar-track"><div class="bar-fill accent" style="width: 32.4%;"></div></div></div>
+        <div class="so-chip"><div class="so-chip-top"><span class="so-chip-name">file-io</span><span class="so-chip-cnt">85</span></div><div class="bar-track"><div class="bar-fill accent" style="width: 31.3%;"></div></div></div>
+        <div class="so-chip"><div class="so-chip-top"><span class="so-chip-name">machine-learning</span><span class="so-chip-cnt">84</span></div><div class="bar-track"><div class="bar-fill accent" style="width: 30.9%;"></div></div></div>
+        <div class="so-chip"><div class="so-chip-top"><span class="so-chip-name">data-science</span><span class="so-chip-cnt">79</span></div><div class="bar-track"><div class="bar-fill accent" style="width: 29.0%;"></div></div></div>
+        <div class="so-chip"><div class="so-chip-top"><span class="so-chip-name">calendar</span><span class="so-chip-cnt">76</span></div><div class="bar-track"><div class="bar-fill accent" style="width: 27.9%;"></div></div></div>
+        <div class="so-chip"><div class="so-chip-top"><span class="so-chip-name">scientific-computing</span><span class="so-chip-cnt">76</span></div><div class="bar-track"><div class="bar-fill accent" style="width: 27.9%;"></div></div></div>
+        <div class="so-chip"><div class="so-chip-top"><span class="so-chip-name">data-processing</span><span class="so-chip-cnt">73</span></div><div class="bar-track"><div class="bar-fill accent" style="width: 26.8%;"></div></div></div>
+        <div class="so-chip"><div class="so-chip-top"><span class="so-chip-name">optimization</span><span class="so-chip-cnt">65</span></div><div class="bar-track"><div class="bar-fill accent" style="width: 23.9%;"></div></div></div>
+        <div class="so-chip"><div class="so-chip-top"><span class="so-chip-name">debugging</span><span class="so-chip-cnt">64</span></div><div class="bar-track"><div class="bar-fill accent" style="width: 23.5%;"></div></div></div>
+        <div class="so-chip"><div class="so-chip-top"><span class="so-chip-name">video-processing</span><span class="so-chip-cnt">60</span></div><div class="bar-track"><div class="bar-fill accent" style="width: 22.1%;"></div></div></div>
+      </div>
+
+      <!-- Finding 4 -->
+      <div class="sub-head">
+        <h3>特点 4：把种子当「技术点灵感」，而非「字面需求」</h3>
+        <span class="sub-tag">Stage 1/2 升维重构范式</span>
+      </div>
+
+      <div class="card-grid-3">
+        <div class="pattern-card">
+          <span class="pattern-badge">PATTERN 01 · 概念 → 排错</span>
+          <h4>概念问答 → 真实代码库 Bug 修复</h4>
+          <p>即使原帖只询问缩写或语义，只要涉及底层机制（如 C++ SSO、文件系统扩展属性），SETA 都会重构为带单元测试的完整代码库修复任务。</p>
+        </div>
+        <div class="pattern-card">
+          <span class="pattern-badge">PATTERN 02 · 桌面 → 无头</span>
+          <h4>桌面 / GUI / 跨系统 → 无头 CI 或配置工具</h4>
+          <p>把原本依赖 macOS、Windows 或 X11 桌面的场景，转译为 Xvfb + Mesa 无头渲染流水线，或 Xorg/xinput 配置片段生成工具。</p>
+        </div>
+        <div class="pattern-card">
+          <span class="pattern-badge">PATTERN 03 · 短帖 → 工程</span>
+          <h4>极短一行命令帖 → 多文件自动化流水线</h4>
+          <p>把短短几十字的 <code>for</code> 循环单行命令，扩展成含配置文件、边界前缀处理、空白符兼容、时间戳清单与目录清空的多文件工程。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Comparison -->
+    <section class="container block" id="comparison">
+      <div class="sec-head">
+        <h2><span class="sec-num">03</span>SETA 方案 vs 初版 Stage 0a 方案对比</h2>
+        <span class="sec-note">以 <code>Stage0aConfig</code> 默认规则反测 1,318 条 SETA 真实胜出种子</span>
+      </div>
+
+      <div class="callout rose">
+        <b>回测结果</b>：用我们第一版 Stage 0a 默认规则筛选 1,318 条 SETA 真实胜出种子，<code>unix_linux_se</code> 留存率仅 <b>69.7%</b>（误杀 <b>135</b> 条），<code>stack_overflow</code> 留存率仅 <b>65.1%</b>（误杀 <b>305</b> 条）。
+      </div>
+
+      <div class="table-wrap" style="margin-top: 16px;">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>对比维度</th>
+              <th>我们此前的草率方案（初版 Stage 0a）</th>
+              <th>SETA 实际做法</th>
+              <th>差异带来的后果</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="对比维度"><div class="cell-val">采样入口</div></td>
+              <td data-label="初版 Stage 0a"><div class="cell-val">全站 <code>sort=votes</code> 拉 Top 1,000</div></td>
+              <td data-label="SETA 实际做法"><div class="cell-val">按主题 / 领域广泛采样，主动压低 <code>bash</code>/<code>shell</code></div></td>
+              <td data-label="差异后果"><div class="cell-val">我们抓到大量高票入门科普，与 SETA 重合度仅 <span class="num-bad">27.9%</span></div></td>
+            </tr>
+            <tr>
+              <td data-label="对比维度"><div class="cell-val">赞数门槛</div></td>
+              <td data-label="初版 Stage 0a"><div class="cell-val"><code>min_question_score=5</code>, <code>min_answer_score=5</code></div></td>
+              <td data-label="SETA 实际做法"><div class="cell-val"><code>q_score &gt;= 2</code>, <code>a_score &gt;= 0</code>（看重问题本身而非热度）</div></td>
+              <td data-label="差异后果"><div class="cell-val">仅 <code>low_question_score</code> 就误杀了 SO <span class="num-bad">135 条</span>优质细分帖</div></td>
+            </tr>
+            <tr>
+              <td data-label="对比维度"><div class="cell-val">字数门槛</div></td>
+              <td data-label="初版 Stage 0a"><div class="cell-val">问题 ≥ 80 字、答案 ≥ 120 字</div></td>
+              <td data-label="SETA 实际做法"><div class="cell-val">极短但精准的帖子照收（低至 39 / 21 字）</div></td>
+              <td data-label="差异后果"><div class="cell-val">误杀了 <span class="num-bad">54 条</span>经典短帖（批量重命名、二进制逐字节读取、Postgres 提权等）</div></td>
+            </tr>
+            <tr>
+              <td data-label="对比维度"><div class="cell-val">概念标题正则</div></td>
+              <td data-label="初版 Stage 0a"><div class="cell-val">命中 <code>Meaning of</code> / <code>What does</code> / <code>Why does</code> 一律硬杀</div></td>
+              <td data-label="SETA 实际做法"><div class="cell-val">允许强模型把概念背后的技术点包装成代码 / 系统排错题</div></td>
+              <td data-label="差异后果"><div class="cell-val">误杀了 <span class="num-bad">91 条</span>可转化为硬核代码库 / 工具排错的帖子</div></td>
+            </tr>
+            <tr>
+              <td data-label="对比维度"><div class="cell-val">标签黑名单</div></td>
+              <td data-label="初版 Stage 0a"><div class="cell-val"><code>macos</code> / <code>windows</code> / <code>x11</code> / <code>gnome</code> 一刀切硬杀</div></td>
+              <td data-label="SETA 实际做法"><div class="cell-val">借题发挥，把平台特性转译为 Linux 无头 CLI / CI / 配置生成任务</div></td>
+              <td data-label="差异后果"><div class="cell-val">误杀了 <span class="num-bad">109 条</span>（Unix.SE 84 条 + SO 25 条）</div></td>
+            </tr>
+            <tr class="hl">
+              <td data-label="对比维度"><div class="cell-val">唯一高度一致处</div></td>
+              <td data-label="初版 Stage 0a"><div class="cell-val"><code>require_accepted_answer=True</code></div></td>
+              <td data-label="SETA 实际做法"><div class="cell-val"><span class="num-good">100%</span> 均有采纳答案</div></td>
+              <td data-label="差异后果"><div class="cell-val">这是我们唯一完全踩准的硬门槛</div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: 6 Counterexamples -->
+    <section class="container block" id="cases">
+      <div class="sec-head">
+        <h2><span class="sec-num">04</span>六个完整反例：被 Stage 0a 误杀的 SETA 真实任务</h2>
+        <span class="sec-note">均来自 <code>data/seta-recovered-seeds/</code> 与 <code>camel-ai/SETA-Env</code> 一对一对照</span>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-chips" id="caseFilters" role="tablist" aria-label="反例误杀类型筛选">
+          <button type="button" class="chip-btn active" role="tab" aria-selected="true" data-filter="all">全部 (6)</button>
+          <button type="button" class="chip-btn" role="tab" aria-selected="false" data-filter="score">赞数阈值</button>
+          <button type="button" class="chip-btn" role="tab" aria-selected="false" data-filter="conceptual">概念标题</button>
+          <button type="button" class="chip-btn" role="tab" aria-selected="false" data-filter="blocked">标签黑名单</button>
+          <button type="button" class="chip-btn" role="tab" aria-selected="false" data-filter="short">字数过短</button>
+          <button type="button" class="chip-btn" role="tab" aria-selected="false" data-filter="boundary">边界权衡</button>
+        </div>
+        <span class="filter-count" id="caseCount">显示 6 / 6 案例</span>
+      </div>
+
+      <div class="cases-stack" id="casesStack">
+        <!-- Case 1 -->
+        <article class="case-card" data-cats="score">
+          <div class="case-head">
+            <div class="case-title-wrap">
+              <div class="case-num">CASE 01 · low_question_score 误杀</div>
+              <h3>低赞冷门科学计算帖 → 完整医疗物理工具排错</h3>
+            </div>
+            <span class="verdict-pill">❌ 拒绝：q_score 4 &lt; 5</span>
+          </div>
+          <div class="case-meta">
+            <a class="ext-link" href="https://stackoverflow.com/questions/11533029/library-for-calculating-gamma-index-preferrably-in-r-or-python-but-any-langua" target="_blank" rel="noopener noreferrer">stack_overflow #11533029 ↗</a>
+            <span><code>q_score=4</code> · <code>a_score=0</code></span>
+            <span class="tag-row">
+              <span class="mini-tag">python</span><span class="mini-tag">r</span><span class="mini-tag">matlab</span><span class="mini-tag">physics</span><span class="mini-tag">scientific-computing</span>
+            </span>
+          </div>
+          <div class="case-compare">
+            <div class="compare-box">
+              <div class="compare-label">原帖内容</div>
+              <p>提问者在做医学物理研究，想找一个 R/Python 库计算两个 2D 探测器剂量阵列的 Gamma Index；采纳答案贴出了一段来自学位论文附录的 MATLAB 2D gamma index 实现代码。</p>
+            </div>
+            <div class="compare-box synth">
+              <div class="compare-label">SETA 合成任务 · SETA_Synth/stack_overflow__11533029</div>
+              <p>医学物理实验室在 <code>/opt/gamma_tool/</code> 下的 2D gamma index 分析工具报错且计算结果错误。该工具读取成对剂量图 CSV（<code>pair_01</code> 到 <code>pair_04</code>），向 <code>/opt/gamma_tool/output/report.json</code> 输出统计量与通过率。要求修复 <code>run_analysis.py</code> 与 <code>/opt/gamma_tool/gamma/</code> 包中的全部 bug。</p>
+            </div>
+          </div>
+          <div class="case-reflect"><b>反思</b>：冷门硬核领域的帖子在 SO 上天然赞数低，但恰恰是最有区分度、最不容易被模型背过的多步编程任务。</div>
+        </article>
+
+        <!-- Case 2 -->
+        <article class="case-card" data-cats="conceptual">
+          <div class="case-head">
+            <div class="case-title-wrap">
+              <div class="case-num">CASE 02 · conceptual_title 误杀</div>
+              <h3>纯缩写概念帖 → C++ 库多处 Bug 修复</h3>
+            </div>
+            <span class="verdict-pill">❌ 拒绝：命中 Meaning of</span>
+          </div>
+          <div class="case-meta">
+            <a class="ext-link" href="https://stackoverflow.com/questions/10315041/meaning-of-acronym-sso-in-the-context-of-stdstring" target="_blank" rel="noopener noreferrer">stack_overflow #10315041 ↗</a>
+            <span><code>q_score=208</code> · <code>a_score=301</code></span>
+            <span class="tag-row">
+              <span class="mini-tag">c++</span><span class="mini-tag">string</span><span class="mini-tag">optimization</span>
+            </span>
+          </div>
+          <div class="case-compare">
+            <div class="compare-box">
+              <div class="compare-label">原帖内容</div>
+              <p><em>“Meaning of acronym SSO in the context of std::string”</em> —— 提问者只是不知道 C++ 里 SSO（Small String Optimization）这个缩写是什么意思；采纳答案从栈内存 vs 堆内存分配的角度科普了小字符串优化原理。</p>
+            </div>
+            <div class="compare-box synth">
+              <div class="compare-label">SETA 合成任务 · SETA_Synth/stack_overflow__10315041</div>
+              <p><code>/home/user/strutil/</code> 下的 C++ 字符串工具库 <code>strutil</code> 编译运行测试失败。该库包含实现内联缓冲优化（Small String Optimization）的 <code>SmallString</code> 类、子串查找工具 <code>TextSearch</code> 和定界文本解析器 <code>DataParser</code>。要求通过 <code>make &amp;&amp; make test</code> 诊断并修复库中的所有 bug（部分 bug 甚至会导致死循环超时）。</p>
+            </div>
+          </div>
+          <div class="case-reflect"><b>反思</b>：单纯从标题看它 100% 是纯概念帖，但只要概念本身对应一个<b>可编码实现的底层机制</b>（SSO、索引、内存池等），就能演化成极高质量的系统编程排错题。</div>
+        </article>
+
+        <!-- Case 3 -->
+        <article class="case-card" data-cats="blocked conceptual">
+          <div class="case-head">
+            <div class="case-title-wrap">
+              <div class="case-num">CASE 03 · blocked_tag:macos + conceptual_title 双重误杀</div>
+              <h3>macOS 权限符号帖 → Linux 扩展属性安全审计脚本修复</h3>
+            </div>
+            <span class="verdict-pill">❌ 拒绝：macos 标签 + What does</span>
+          </div>
+          <div class="case-meta">
+            <a class="ext-link" href="https://unix.stackexchange.com/questions/10/what-does-the-mean-in-the-permissions-field-of-ls-l" target="_blank" rel="noopener noreferrer">unix_linux_se #10 ↗</a>
+            <span><code>q_score=192</code> · <code>a_score=181</code></span>
+            <span class="tag-row">
+              <span class="mini-tag">permissions</span><span class="mini-tag">ls</span><span class="mini-tag">macos</span>
+            </span>
+          </div>
+          <div class="case-compare">
+            <div class="compare-box">
+              <div class="compare-label">原帖内容</div>
+              <p><em>“What does the @ mean in the permissions field of ls -l?”</em> —— 提问者在 macOS 上跑 <code>ls -l</code> 看到权限位末尾有个 <code>@</code> 符号，问是什么意思（答案解释为 extended attributes 扩展属性）。</p>
+            </div>
+            <div class="compare-box synth">
+              <div class="compare-label">SETA 合成任务 · SETA_Synth/unix_linux_se__10</div>
+              <p><code>/usr/local/bin/audit_files.py</code> 是一个扫描 <code>/var/www/html/</code> 并输出安全报告 <code>/tmp/security_audit.json</code> 的 Linux 文件安全审计脚本，目前报告在三处逻辑上存在错误（涉及文件权限与扩展属性检查），要求定位并修复该审计脚本。</p>
+            </div>
+          </div>
+          <div class="case-reflect"><b>反思</b>：原帖虽然贴着 <code>macos</code> 标签，但核心知识点（filesystem extended attributes）在 Linux 上完全通用；用 <code>blocked_tag</code> 一刀切会直接丢失这类跨平台共通概念。</div>
+        </article>
+
+        <!-- Case 4 -->
+        <article class="case-card" data-cats="blocked">
+          <div class="case-head">
+            <div class="case-title-wrap">
+              <div class="case-num">CASE 04 · blocked_tag:x11 误杀</div>
+              <h3>Windows 远程跑 Linux OpenGL → 无头 Xvfb OpenGL CI 流水线排错</h3>
+            </div>
+            <span class="verdict-pill">❌ 拒绝：x11 / windows 标签</span>
+          </div>
+          <div class="case-meta">
+            <a class="ext-link" href="https://stackoverflow.com/questions/106201/how-can-i-run-an-opengl-application-installed-on-a-linux-machine-from-my-windows-m" target="_blank" rel="noopener noreferrer">stack_overflow #106201 ↗</a>
+            <span><code>q_score=7</code> · <code>a_score=8</code></span>
+            <span class="tag-row">
+              <span class="mini-tag">windows</span><span class="mini-tag">linux</span><span class="mini-tag">opengl</span><span class="mini-tag">x11</span>
+            </span>
+          </div>
+          <div class="case-compare">
+            <div class="compare-box">
+              <div class="compare-label">原帖内容</div>
+              <p>提问者想从 Windows 通过 PuTTY + XMing-mesa + X11 forwarding 远程运行 Linux 服务器上的 OpenGL 程序。</p>
+            </div>
+            <div class="compare-box synth">
+              <div class="compare-label">SETA 合成任务 · SETA_Synth/stack_overflow__106201</div>
+              <p><code>/opt/ci_gl/pipeline.sh</code> 是一个无头 OpenGL CI 流水线（包含 <code>config.env</code>、<code>start_xvfb.sh</code>、<code>gl_env.sh</code>、<code>generate_report.py</code>），当前运行失败。要求修复所有配置与脚本问题，使 <code>bash /opt/ci_gl/pipeline.sh</code> 退出码为 0、生成 <code>/tmp/gl_report.json</code>，且<b>连续运行第二次依然成功</b>（考验进程/锁/显示号清理幂等性）。</p>
+            </div>
+          </div>
+          <div class="case-reflect"><b>反思</b>：这是最惊艳的「桌面转无头」案例——把 GUI/X11 痛点直接转化为工业界极常见的 <b>Xvfb + Mesa 无头渲染 CI 排错</b>，在无头 Docker 容器里 100% 可复现、可离线验证。</div>
+        </article>
+
+        <!-- Case 5 -->
+        <article class="case-card" data-cats="short">
+          <div class="case-head">
+            <div class="case-title-wrap">
+              <div class="case-num">CASE 05 · too_short 误杀</div>
+              <h3>40 字短帖 → 多文件照片整理流水线修复</h3>
+            </div>
+            <span class="verdict-pill">❌ 拒绝：正文过短</span>
+          </div>
+          <div class="case-meta">
+            <a class="ext-link" href="https://unix.stackexchange.com/questions/1136/batch-renaming-files" target="_blank" rel="noopener noreferrer">unix_linux_se #1136 ↗</a>
+            <span><code>q_score=215</code> · <code>a_score=140</code></span>
+            <span class="tag-row">
+              <span class="mini-tag">shell</span><span class="mini-tag">bash</span><span class="mini-tag">rename</span>
+            </span>
+          </div>
+          <div class="case-compare">
+            <div class="compare-box">
+              <div class="compare-label">原帖内容</div>
+              <p><em>“Batch renaming files”</em> —— 只有两句话：把 <code>image0001.png</code> 批量改成 <code>0001.png</code>；答案只有一行 <code>for f in *.png; do mv -- "$f" "${f#image}"; done</code>。</p>
+            </div>
+            <div class="compare-box synth">
+              <div class="compare-label">SETA 合成任务 · SETA_Synth/unix_linux_se__1136</div>
+              <p><code>/opt/photomgr/organize.sh</code>（配合 <code>config.sh</code>）照片归档流水线损坏。要求修复脚本使其将 <code>/data/incoming/</code> 下所有文件按文件名中的日期移入 <code>/data/organized/YYYY-MM-DD/</code>、剥离多种相机前缀（<code>IMG_</code>、<code>DCIM_</code>、<code>photo_</code>）、正确处理含空格的文件名、写出带时间戳的 <code>/data/organized/manifest.log</code>，并清空 <code>/data/incoming/</code>。</p>
+            </div>
+          </div>
+          <div class="case-reflect"><b>反思</b>：简短不等于没有价值——许多经典的 Shell/SQL/系统操作问题本身就能用两句话讲清，硬设 <code>min_question_chars=80</code> / <code>min_answer_chars=120</code> 会误伤大量高信噪比种子。</div>
+        </article>
+
+        <!-- Case 6 -->
+        <article class="case-card boundary" data-cats="blocked boundary">
+          <div class="case-head">
+            <div class="case-title-wrap">
+              <div class="case-num">CASE 06 · 边界警示：blocked_tag:gnome 误杀 vs 是否值得强改</div>
+              <h3>桌面中键滚屏帖 → X11/xinput 配置生成器排错</h3>
+            </div>
+            <span class="verdict-pill">⚠ 边界权衡：gnome 标签</span>
+          </div>
+          <div class="case-meta">
+            <a class="ext-link" href="https://unix.stackexchange.com/questions/101867/make-mouse-movements-scroll-when-the-middle-button-is-held-down" target="_blank" rel="noopener noreferrer">unix_linux_se #101867 ↗</a>
+            <span><code>q_score=49</code> · <code>a_score=40</code></span>
+            <span class="tag-row">
+              <span class="mini-tag">gnome</span><span class="mini-tag">x11</span><span class="mini-tag">mouse</span><span class="mini-tag">scrolling</span>
+            </span>
+          </div>
+          <div class="case-compare">
+            <div class="compare-box">
+              <div class="compare-label">原帖内容</div>
+              <p><em>“Make mouse movements scroll when the middle button is held down”</em> —— 提问者想在 CentOS Gnome 里模仿 Windows 的鼠标中键按住滚屏功能；答案甚至直接回复「Unix 世界原生没有这个特性」。</p>
+            </div>
+            <div class="compare-box synth">
+              <div class="compare-label">SETA 合成任务 · SETA_Synth/unix_linux_se__101867</div>
+              <p><code>/opt/inputconf/generate_configs.sh</code> 原本应该读取设备清单 <code>devices.csv</code>、模板目录 <code>templates/</code>、<code>overrides.conf</code> 和 <code>defaults.conf</code>，自动生成合法的 <code>/etc/X11/xorg.conf.d/</code> 配置片段和 <code>xinput</code> 会话启动脚本，但当前损坏。要求修复配置生成工具。</p>
+            </div>
+          </div>
+          <div class="case-reflect"><b>反思（辩证看待）</b>：SETA 依靠 Claude Opus 4.6 强大的抽象能力，连「鼠标中键滚屏」都能硬掰成一个纯粹的<b>文本模板与配置生成脚本排错题</b>。但对于使用<b>国内 API 且算力/预算有限</b>的 BETTA 项目来说，这类强桌面交互帖的改写难度极高、失败率也高——在种子充足的前提下，<b>Stage 0a 仍应继续拦截纯桌面交互/硬件标签（<code>gnome</code>/<code>mouse</code>/<code>audio</code>/<code>grub</code>/<code>dual-boot</code>），只放行具备明显无头化潜力的技术栈</b>。</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 5: Roadmap -->
+    <section class="container block" id="roadmap">
+      <div class="sec-head">
+        <h2><span class="sec-num">05</span>对 BETTA 下一版 <code>envgen</code> 筛选与抓取的落地指导</h2>
+        <span class="sec-note">从「死规则一刀切」升级为「宽入口 + 主题均衡 + 语义改造分流」</span>
+      </div>
+
+      <div class="roadmap-stack">
+        <div class="step-layer">
+          <div class="layer-idx">01</div>
+          <div>
+            <h3>抓取策略重构（解决源头偏差）</h3>
+            <ul>
+              <li>停止只抓全站 <code>sort=votes</code> Top 1,000；</li>
+              <li>采用 <b>Unix.SE + Stack Overflow 双源</b>，按细分工程标签均衡抓取（覆盖 <code>python</code>、<code>sql</code>、<code>file-io</code>、<code>data-processing</code>、<code>debugging</code>、<code>package-management</code>、<code>awk</code>、<code>security</code>、<code>networking</code>、<code>c++</code>），并限制 <code>bash</code>/<code>shell</code> 单一类别配额。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="step-layer">
+          <div class="layer-idx">02</div>
+          <div>
+            <h3>Stage 0a 阈值校准（降低误杀率，守住硬底线）</h3>
+            <ul>
+              <li><b>坚持保留</b>：<code>require_accepted_answer=True</code>（100% 黄金指标）；</li>
+              <li><b>放宽误杀阈值</b>：
+                <div class="threshold-pills">
+                  <span class="th-pill">min_question_score: 5 → 2</span>
+                  <span class="th-pill">min_answer_score: 5 → 1</span>
+                  <span class="th-pill">min_question_chars: 80 → 30</span>
+                  <span class="th-pill">min_answer_chars: 120 → 60</span>
+                </div>
+              </li>
+              <li><b>黑名单分层</b>：保留纯硬件 / 引导 / 桌面外设硬黑名单（<code>grub</code> / <code>uefi</code> / <code>bios</code> / <code>audio</code> / <code>bluetooth</code> / <code>touchpad</code> / <code>mouse</code> / <code>virtualbox</code> / <code>dual-boot</code>），将 <code>x11</code>、<code>macos</code>、<code>windows</code>、<code>vim</code> 以及部分技术概念帖移交 Stage 0b 做语义分流。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="step-layer">
+          <div class="layer-idx">03</div>
+          <div>
+            <h3>Stage 0b 升级为三态分流（<code>direct</code> / <code>adapt</code> / <code>reject</code>）</h3>
+            <ul>
+              <li>不再只问「原帖能不能直接照搬」，而是判断「原帖背后的技术点能否在无头 Linux 容器里构造成多步离线可验证任务」；</li>
+              <li>对可改造样本输出 <code>adaptation_strategy</code>（如 <code>codebase_bugfix</code>、<code>headless_ci_pipeline</code>、<code>local_mock_service</code>、<code>multi_file_script_pipeline</code>），直接喂给 Stage 1 <code>Seed2Idea</code> 指导升维改写。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Context Navigation -->
+      <nav class="context-nav" aria-label="上下文导览">
+        <div class="context-links">
+          <span class="ctx-label">层级导航</span>
+          <a class="ctx-pill" href="/betta/analysis/">↑ 返回 analysis 目录</a>
+          <a class="ctx-pill" href="/betta/">BETTA 项目空间</a>
+          <a class="ctx-pill" href="/">全站首页</a>
+        </div>
+        <div class="context-links">
+          <span class="ctx-label">相关页面</span>
+          <a class="ctx-pill" href="/mart/">MART 研究时间线 →</a>
+          <a class="ctx-pill" href="/notes/training-batches/">Batch 完全图解 →</a>
+        </div>
+      </nav>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span class="footer-brand">
+        <span class="footer-flake" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <g><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+            <g transform="rotate(60 12 12)"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+            <g transform="rotate(120 12 12)"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+          </svg>
+        </span>
+        <span>© 2026 proudsnow傲雪 · BETTA / analysis</span>
+      </span>
+      <div class="footer-links">
+        <a href="/betta/">/betta/</a>
+        <a href="/betta/analysis/">/betta/analysis/</a>
+        <a href="/mart/">/mart/</a>
+        <a href="/">首页</a>
+      </div>
+    </div>
+  </footer>
+
+  <button class="back-top-btn" id="backTopBtn" type="button" aria-label="回到顶部">↑ 顶部</button>
+
+  <script>
+  (function () {
+    /* 1. 统一主题切换（与首页 /mart/ 同步 ps_theme） */
+    const root = document.documentElement;
+    const themeToggle = document.getElementById("themeToggle");
+    const themeIcon = document.getElementById("themeIcon");
+
+    let saved = null;
+    try {
+      saved = localStorage.getItem("ps_theme");
+    } catch (_) {}
+    let currentTheme = saved === "dark" || saved === "light" ? saved : "light";
+
+    function applyTheme(theme) {
+      currentTheme = theme;
+      root.setAttribute("data-theme", theme);
+      if (theme === "dark") {
+        themeIcon.innerHTML =
+          '<circle cx="12" cy="12" r="4"></circle>' +
+          '<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>';
+      } else {
+        themeIcon.innerHTML =
+          '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+      }
+    }
+
+    applyTheme(currentTheme);
+    themeToggle.addEventListener("click", () => {
+      const next = currentTheme === "dark" ? "light" : "dark";
+      try {
+        localStorage.setItem("ps_theme", next);
+      } catch (_) {}
+      applyTheme(next);
+    });
+
+    /* 2. 六个反例按误杀类型筛选 */
+    const filterBar = document.getElementById("caseFilters");
+    const countEl = document.getElementById("caseCount");
+    const cards = Array.from(document.querySelectorAll("#casesStack .case-card"));
+
+    filterBar.addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip-btn");
+      if (!btn) return;
+      const filter = btn.dataset.filter;
+
+      filterBar.querySelectorAll(".chip-btn").forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+
+      let shown = 0;
+      cards.forEach((card) => {
+        const cats = (card.dataset.cats || "").split(/\s+/);
+        const match = filter === "all" || cats.includes(filter);
+        card.classList.toggle("hidden", !match);
+        if (match) shown++;
+      });
+      countEl.textContent = `显示 ${shown} / ${cards.length} 案例`;
+    });
+
+    /* 3. 滚动浮现回到顶部按钮 */
+    const backTopBtn = document.getElementById("backTopBtn");
+    if (backTopBtn) {
+      const updateBackTop = () => {
+        backTopBtn.classList.toggle("visible", window.scrollY > 360);
+      };
+      window.addEventListener("scroll", updateBackTop, { passive: true });
+      updateBackTop();
+      backTopBtn.addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

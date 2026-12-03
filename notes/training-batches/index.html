@@ -262,7 +262,8 @@
     .hero {
       position: relative;
       z-index: 1;
-      padding: 58px 0 50px;
+      padding-top: 58px;
+      padding-bottom: 50px;
     }
     .kicker {
       display: inline-flex;
@@ -332,7 +333,8 @@
 
     /* ================= Sections ================= */
     section.block {
-      padding: 50px 0 10px;
+      padding-top: 50px;
+      padding-bottom: 10px;
       scroll-margin-top: 72px;
     }
     .sec-head {
@@ -869,11 +871,11 @@
 
     @media (max-width: 640px) {
       .container {
-        padding-left: max(16px, env(safe-area-inset-left));
-        padding-right: max(16px, env(safe-area-inset-right));
+        padding-left: max(18px, env(safe-area-inset-left));
+        padding-right: max(18px, env(safe-area-inset-right));
       }
       .crumb-sep, .crumb-path { display: none; }
-      .hero { padding: 36px 0 34px; }
+      .hero { padding-top: 36px; padding-bottom: 34px; }
       .hero-lead { font-size: 15px; }
       section.block { padding-top: 38px; }
       .sec-head h2 { font-size: 22px; }

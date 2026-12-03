@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>BETTA · Terminal Agent 环境合成与 RL · proudsnow傲雪</title>
+  <meta name="description" content="BETTA（Building Environments and Training Terminal Agents）项目空间：环境合成、执行校验、Qwen3-8B GRPO 训练与 Terminal-Bench 2.0 评测归档。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23f6f8fa'/%3E%3Cg fill='none' stroke='%234a6b8a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg%3E%3Cline x1='12' y1='3' x2='12' y2='21'/%3E%3Cpath d='M9.7 5.3 L12 7.5 L14.3 5.3 M9.7 18.7 L12 16.5 L14.3 18.7'/%3E%3C/g%3E%3Cg transform='rotate(60 12 12)'%3E%3Cline x1='12' y1='3' x2='12' y2='21'/%3E%3Cpath d='M9.7 5.3 L12 7.5 L14.3 5.3 M9.7 18.7 L12 16.5 L14.3 18.7'/%3E%3C/g%3E%3Cg transform='rotate(120 12 12)'%3E%3Cline x1='12' y1='3' x2='12' y2='21'/%3E%3Cpath d='M9.7 5.3 L12 7.5 L14.3 5.3 M9.7 18.7 L12 16.5 L14.3 18.7'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%23f6f8fa'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=Noto+Serif+SC:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("ps_theme");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f8fa;
+      --bg-elev: #ffffff;
+      --bg-soft: #ecf0f5;
+      --bg-hover: #eef2f7;
+      --ink: #161c24;
+      --ink-2: #505b6b;
+      --ink-3: #838f9e;
+      --line: rgba(22, 28, 36, 0.085);
+      --line-strong: rgba(22, 28, 36, 0.165);
+      --accent: #4a6b8a;
+      --accent-strong: #324e6b;
+      --accent-mid: #6f8fae;
+      --accent-light: #b2c6da;
+      --accent-soft: rgba(74, 107, 138, 0.095);
+      --accent-border: rgba(74, 107, 138, 0.26);
+      --teal: #2e6f68;
+      --teal-soft: rgba(46, 111, 104, 0.10);
+      --teal-border: rgba(46, 111, 104, 0.26);
+      --amber: #8c6222;
+      --amber-soft: rgba(140, 98, 34, 0.10);
+      --amber-border: rgba(140, 98, 34, 0.26);
+      --rose: #9a4545;
+      --rose-soft: rgba(154, 69, 69, 0.09);
+      --rose-border: rgba(154, 69, 69, 0.24);
+      --plum: #66507d;
+      --plum-soft: rgba(102, 80, 125, 0.095);
+      --plum-border: rgba(102, 80, 125, 0.26);
+      --dot-grid: rgba(22, 28, 36, 0.042);
+      --hero-glow: rgba(111, 143, 174, 0.105);
+      --shadow-sm: 0 2px 12px rgba(22, 28, 36, 0.045);
+      --font-serif: "Newsreader", "Iowan Old Style", Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "STZhongsong", serif;
+      --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      --container: 1020px;
+      --header-h: 64px;
+      --r-xs: 5px;
+      --r-sm: 8px;
+      --r-md: 11px;
+      --r-pill: 999px;
+      --z-header: 30;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #12161c;
+      --bg-elev: #191f28;
+      --bg-soft: #212935;
+      --bg-hover: #1e2631;
+      --ink: #e8eef5;
+      --ink-2: #a5b2c2;
+      --ink-3: #707e90;
+      --line: rgba(232, 238, 245, 0.09);
+      --line-strong: rgba(232, 238, 245, 0.18);
+      --accent: #8bb0d4;
+      --accent-strong: #aecbea;
+      --accent-mid: #688db3;
+      --accent-light: #3c5672;
+      --accent-soft: rgba(139, 176, 212, 0.14);
+      --accent-border: rgba(139, 176, 212, 0.30);
+      --teal: #7cc0b7;
+      --teal-soft: rgba(124, 192, 183, 0.14);
+      --teal-border: rgba(124, 192, 183, 0.30);
+      --amber: #dfb472;
+      --amber-soft: rgba(223, 180, 114, 0.14);
+      --amber-border: rgba(223, 180, 114, 0.30);
+      --rose: #df8d8d;
+      --rose-soft: rgba(223, 141, 141, 0.14);
+      --rose-border: rgba(223, 141, 141, 0.30);
+      --plum: #bca3db;
+      --plum-soft: rgba(188, 163, 219, 0.14);
+      --plum-border: rgba(188, 163, 219, 0.30);
+      --dot-grid: rgba(232, 238, 245, 0.042);
+      --hero-glow: rgba(139, 176, 212, 0.095);
+      --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.32);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+      overflow-x: clip;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-serif);
+      font-size: 15.5px;
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: clip;
+      transition: background-color 0.22s ease, color 0.22s ease;
+    }
+    ::selection { background: var(--accent-soft); color: var(--accent-strong); }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.84em;
+      background: var(--bg-soft);
+      color: var(--ink);
+      padding: 1.5px 6px;
+      border-radius: var(--r-xs);
+      border: 1px solid var(--line);
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container);
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+    main { flex: 1; }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: var(--z-header);
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .header-inner {
+      height: var(--header-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 500;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+    .brand-mark {
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+    }
+    .brand-mark svg {
+      width: 19px;
+      height: 19px;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .brand:hover .brand-mark svg { transform: rotate(60deg); }
+    .crumb-sep { color: var(--ink-3); font-family: var(--font-mono); font-size: 13px; flex-shrink: 0; }
+    .crumb-path {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .crumb-back {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-2);
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
+      padding: 3px 9px;
+      border-radius: var(--r-pill);
+      white-space: nowrap;
+    }
+
+    .nav-right { display: flex; align-items: center; gap: 18px; flex-shrink: 0; }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+    .nav-links a { padding: 4px 0; transition: color 0.18s ease; }
+    .nav-links a:hover { color: var(--accent-strong); }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+    }
+    .icon-btn:hover { color: var(--ink); border-color: var(--line-strong); background: var(--bg-soft); }
+
+    /* Hero */
+    .hero-wrap {
+      position: relative;
+      border-bottom: 1px solid var(--line);
+      background-image:
+        radial-gradient(ellipse 52% 72% at 78% 36%, var(--hero-glow), transparent 72%),
+        radial-gradient(var(--dot-grid) 1px, transparent 1px);
+      background-size: 100% 100%, 24px 24px;
+    }
+    .hero-wrap::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, transparent 58%, var(--bg) 100%);
+    }
+    .hero {
+      position: relative;
+      z-index: 1;
+      padding-top: 54px;
+      padding-bottom: 46px;
+    }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.06em;
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 4px 12px;
+      border-radius: var(--r-pill);
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-family: var(--font-serif);
+      font-size: clamp(32px, 4.6vw, 46px);
+      font-weight: 500;
+      line-height: 1.2;
+      letter-spacing: -0.024em;
+    }
+    .hero-lead {
+      margin: 0 0 22px;
+      max-width: 740px;
+      font-size: 16.2px;
+      line-height: 1.82;
+      color: var(--ink-2);
+    }
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+    .meta-strip a {
+      color: var(--accent-strong);
+      border-bottom: 1px dashed var(--accent-border);
+    }
+    .meta-strip a:hover { border-bottom-style: solid; }
+
+    /* Sections */
+    section.block {
+      padding-top: 46px;
+      padding-bottom: 8px;
+      scroll-margin-top: calc(var(--header-h) + 14px);
+    }
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 24px;
+      font-weight: 500;
+      letter-spacing: -0.018em;
+    }
+    .sec-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      margin-right: 10px;
+    }
+    .sec-note {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+    /* 2x2 Directory Modules Grid */
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .module-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+    .module-card.live:hover {
+      border-color: var(--accent-border);
+      transform: translateY(-1px);
+    }
+    .module-card.upcoming {
+      opacity: 0.72;
+    }
+    .module-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .module-path {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent-strong);
+    }
+    .module-card.upcoming .module-path { color: var(--ink-3); }
+    .badge-live {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 1.5px 8px;
+      border-radius: var(--r-pill);
+      white-space: nowrap;
+    }
+    .badge-draft {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-3);
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
+      padding: 1.5px 8px;
+      border-radius: var(--r-pill);
+      white-space: nowrap;
+    }
+    .module-card h3 {
+      margin: 0 0 6px;
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .module-card h3 a:hover { color: var(--accent-strong); }
+    .module-desc {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-2);
+      line-height: 1.66;
+    }
+    .module-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--line-strong);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+    }
+    .mod-link {
+      color: var(--accent-strong);
+      font-weight: 500;
+      transition: color 0.16s ease;
+    }
+    .mod-link:hover { text-decoration: underline; }
+    .mod-muted {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
+
+    /* Index List */
+    .page-list { list-style: none; margin: 0; padding: 0; }
+    .page-item { border-bottom: 1px solid var(--line); }
+    .page-row {
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 18px;
+      padding: 22px 14px;
+      margin: 0 -14px;
+      border-radius: 12px;
+      transition: background-color 0.2s ease;
+    }
+    a.page-row:hover { background: var(--bg-hover); }
+    .pixel-icon {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2px;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .pixel-icon i { display: block; border-radius: 1.2px; background: transparent; transition: transform 0.22s ease; }
+    .pixel-icon i.p1 { background: var(--accent-light); }
+    .pixel-icon i.p2 { background: var(--accent-mid); }
+    .pixel-icon i.p3 { background: var(--accent-strong); }
+    a.page-row:hover .pixel-icon i.p2,
+    a.page-row:hover .pixel-icon i.p3 { transform: scale(1.08); }
+
+    .row-main { min-width: 0; }
+    .row-title-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-bottom: 4px; }
+    .row-title {
+      font-family: var(--font-serif);
+      font-size: 17.5px;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.42;
+      transition: color 0.18s ease;
+    }
+    a.page-row:hover .row-title { color: var(--accent-strong); }
+    .row-desc { margin: 0; font-size: 14.2px; color: var(--ink-2); line-height: 1.66; }
+    .row-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+    .row-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      background: var(--bg-soft);
+      padding: 1.5px 7.5px;
+      border-radius: var(--r-xs);
+    }
+    .row-meta { display: flex; align-items: center; gap: 18px; flex-shrink: 0; color: var(--ink-3); }
+    .row-date { font-family: var(--font-mono); font-size: 12px; white-space: nowrap; }
+    .row-arrow { font-size: 16px; display: inline-block; transition: transform 0.2s ease, color 0.2s ease; }
+    a.page-row:hover .row-arrow { color: var(--accent-strong); transform: translateX(4px); }
+
+    /* Context Nav & Footer */
+    .context-nav {
+      margin-top: 34px;
+      padding: 16px 18px;
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      font-family: var(--font-sans);
+    }
+    .context-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .ctx-label { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); margin-right: 4px; }
+    .ctx-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      color: var(--ink-2);
+      font-size: 12.5px;
+      transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+    }
+    .ctx-pill:hover { border-color: var(--accent-border); color: var(--accent-strong); background: var(--accent-soft); }
+
+    .site-footer {
+      margin-top: 48px;
+      border-top: 1px solid var(--line);
+      padding: 28px 0 max(32px, env(safe-area-inset-bottom));
+      color: var(--ink-3);
+      font-family: var(--font-serif);
+      font-size: 13.5px;
+    }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; }
+    .footer-brand { display: inline-flex; align-items: center; gap: 8px; }
+    .footer-flake { display: inline-flex; align-items: center; color: var(--accent); }
+    .footer-links { display: flex; align-items: center; gap: 18px; font-family: var(--font-mono); font-size: 12.5px; }
+    .footer-links a:hover { color: var(--accent-strong); }
+
+    @media (max-width: 860px) {
+      .container { padding-left: 22px; padding-right: 22px; }
+      .nav-links { display: none; }
+      .modules-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      :root { --header-h: 58px; }
+      body { font-size: 15px; line-height: 1.72; }
+      .container {
+        padding-left: max(18px, env(safe-area-inset-left));
+        padding-right: max(18px, env(safe-area-inset-right));
+      }
+      .header-inner { gap: 10px; }
+      .brand { font-size: 16.5px; gap: 8px; }
+      .brand-mark { width: 20px; height: 20px; }
+      .brand-mark svg { width: 18px; height: 18px; }
+      .crumb-sep, .crumb-path { display: none; }
+      .crumb-back { display: inline-flex; font-size: 11.5px; padding: 3px 8px; }
+      .nav-right { gap: 10px; }
+      .icon-btn { width: 36px; height: 36px; }
+
+      .hero { padding-top: 26px; padding-bottom: 30px; }
+      .kicker { font-size: 11px; margin-bottom: 14px; }
+      .hero h1 { font-size: clamp(28px, 8.4vw, 36px); margin-bottom: 10px; }
+      .hero-lead { font-size: 15px; line-height: 1.75; margin-bottom: 18px; }
+      .meta-strip { gap: 6px 12px; font-size: 11.5px; line-height: 1.55; }
+      .meta-strip code { overflow-wrap: anywhere; }
+
+      section.block { padding-top: 34px; }
+      .sec-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        margin-bottom: 16px;
+        padding-bottom: 10px;
+      }
+      .sec-head h2 { font-size: 21px; }
+      .sec-note { font-size: 12.5px; }
+
+      .modules-grid { gap: 11px; }
+      .module-card { padding: 15px; gap: 11px; }
+      .module-card.live:hover { transform: none; }
+      .module-card h3 { font-size: 16.5px; }
+      .module-desc { font-size: 13.8px; }
+      .module-links { padding-top: 10px; gap: 8px 14px; }
+      .mod-link { display: inline-flex; align-items: center; min-height: 30px; }
+
+      .page-row {
+        grid-template-columns: 26px minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        align-items: start;
+        gap: 10px 12px;
+        padding: 17px 0;
+        margin: 0;
+        border-radius: 0;
+      }
+      a.page-row:hover { background: transparent; }
+      .pixel-icon { width: 26px; height: 26px; margin-top: 3px; }
+      .row-title { font-size: 16.5px; }
+      .row-desc { font-size: 14px; }
+      .row-meta { grid-column: 2; width: 100%; justify-content: space-between; gap: 10px; padding-top: 2px; font-size: 12px; }
+
+      .context-nav {
+        margin-top: 28px;
+        padding: 14px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+      .ctx-label { width: 100%; margin-right: 0; }
+      .ctx-pill { min-height: 34px; padding: 6px 12px; }
+
+      .site-footer { margin-top: 36px; padding: 24px 0 max(28px, env(safe-area-inset-bottom)); }
+      .footer-inner { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .footer-links { flex-wrap: wrap; gap: 10px 16px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-wrap">
+        <a class="brand" href="/" aria-label="返回 proudsnow傲雪 主页">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <g><line x1="12" y1="2.8" x2="12" y2="21.2"></line><path d="M9.7 5.2 L12 7.4 L14.3 5.2 M9.7 18.8 L12 16.6 L14.3 18.8"></path></g>
+              <g transform="rotate(60 12 12)"><line x1="12" y1="2.8" x2="12" y2="21.2"></line><path d="M9.7 5.2 L12 7.4 L14.3 5.2 M9.7 18.8 L12 16.6 L14.3 18.8"></path></g>
+              <g transform="rotate(120 12 12)"><line x1="12" y1="2.8" x2="12" y2="21.2"></line><path d="M9.7 5.2 L12 7.4 L14.3 5.2 M9.7 18.8 L12 16.6 L14.3 18.8"></path></g>
+              <circle cx="12" cy="12" r="1.45" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"></circle>
+            </svg>
+          </span>
+          <span>proudsnow傲雪</span>
+        </a>
+        <span class="crumb-sep" aria-hidden="true">/</span>
+        <span class="crumb-path" aria-current="page">betta</span>
+        <a class="crumb-back" href="/" aria-label="返回首页">← 首页</a>
+      </div>
+
+      <div class="nav-right">
+        <nav class="nav-links" aria-label="页内导航">
+          <a href="#modules">目录结构</a>
+          <a href="#pages">页面索引</a>
+        </nav>
+        <div class="header-actions">
+          <a class="icon-btn" href="https://github.com/ProudAurora/betta" target="_blank" rel="noopener noreferrer" title="GitHub ProudAurora/betta" aria-label="GitHub BETTA">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
+            </svg>
+          </a>
+          <button class="icon-btn" id="themeToggle" type="button" title="切换浅色/深色主题" aria-label="切换主题">
+            <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero-wrap">
+      <div class="container hero">
+        <div class="kicker">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <g><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+            <g transform="rotate(60 12 12)"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+            <g transform="rotate(120 12 12)"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+          </svg>
+          <span>PROJECT HUB · TERMINAL AGENT RL</span>
+        </div>
+        <h1>BETTA</h1>
+        <p class="hero-lead">
+          <b>Building Environments and Training Terminal Agents</b> —— 终端智能体强化学习全闭环工程：环境合成（<code>envserver</code>） → 执行校验（<code>verify</code>） → RL 训练（<code>trainer</code> / Qwen3-8B GRPO via AReaL） → Terminal-Bench 2.0 评测，基于 CAMEL-AI SETA 开源生态构建。
+        </p>
+        <div class="meta-strip">
+          <span>状态：Early Development</span>
+          <span>架构：<code>betta_common</code> / <code>betta_envserver</code> / <code>betta_trainer</code></span>
+          <span>已上线：1 篇分析报告</span>
+          <span>GitHub：<a href="https://github.com/ProudAurora/betta" target="_blank" rel="noopener noreferrer">ProudAurora/betta ↗</a></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 01: Directory Structure -->
+    <section class="container block" id="modules">
+      <div class="sec-head">
+        <h2><span class="sec-num">01</span>子目录结构</h2>
+        <span class="sec-note">按项目研发维度组织嵌套子目录，点击任意已上线模块进入层级索引</span>
+      </div>
+
+      <div class="modules-grid">
+        <div class="module-card live">
+          <div>
+            <div class="module-top">
+              <span class="module-path">/betta/analysis/</span>
+              <span class="badge-live">已上线 · 1 篇</span>
+            </div>
+            <h3><a href="/betta/analysis/">analysis/ · 调研与逆向分析</a></h3>
+            <p class="module-desc">先导数据逆向反查、种子质量定量对比与筛选规则复盘分析，指导后续 <code>envgen</code> 管线迭代。</p>
+          </div>
+          <div class="module-links">
+            <a class="mod-link" href="/betta/analysis/seta-seed-analysis/">SETA-Env 原始种子逆向分析 →</a>
+            <a class="mod-link" href="/betta/analysis/">目录索引</a>
+          </div>
+        </div>
+
+        <div class="module-card upcoming">
+          <div>
+            <div class="module-top">
+              <span class="module-path">/betta/design/</span>
+              <span class="badge-draft">筹备中</span>
+            </div>
+            <h3>design/ · 架构与管线设计</h3>
+            <p class="module-desc"><code>envgen</code>（Stage 0a/0b/1/2）、<code>verify</code> 执行校验、<code>patch</code> 增量更新与沙盒通信协议设计。</p>
+          </div>
+          <div class="module-links">
+            <span class="mod-muted">计划归档：envgen · verify · patch</span>
+          </div>
+        </div>
+
+        <div class="module-card upcoming">
+          <div>
+            <div class="module-top">
+              <span class="module-path">/betta/experiments/</span>
+              <span class="badge-draft">筹备中</span>
+            </div>
+            <h3>experiments/ · 训练与消融记录</h3>
+            <p class="module-desc">Qwen3-8B 在 AReaL 框架下的 GRPO 训练日志、超参消融实验与奖励信号收敛曲线。</p>
+          </div>
+          <div class="module-links">
+            <span class="mod-muted">待上线第一批训练日志</span>
+          </div>
+        </div>
+
+        <div class="module-card upcoming">
+          <div>
+            <div class="module-top">
+              <span class="module-path">/betta/evals/</span>
+              <span class="badge-draft">筹备中</span>
+            </div>
+            <h3>evals/ · 评测看板</h3>
+            <p class="module-desc">Terminal-Bench 2.0 基准通过率、长程交互轨迹分析与失败模式归因统计。</p>
+          </div>
+          <div class="module-links">
+            <span class="mod-muted">待接入评测数据集结果</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 02: Published Pages -->
+    <section class="container block" id="pages">
+      <div class="sec-head">
+        <h2><span class="sec-num">02</span>已上线页面索引</h2>
+        <span class="sec-note">按更新时间倒序排列</span>
+      </div>
+
+      <ul class="page-list">
+        <li class="page-item">
+          <a class="page-row" href="/betta/analysis/seta-seed-analysis/">
+            <span class="pixel-icon" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i class="p3"></i>
+              <i></i><i></i><i></i><i class="p2"></i><i class="p3"></i>
+              <i></i><i></i><i class="p2"></i><i class="p2"></i><i class="p3"></i>
+              <i></i><i class="p1"></i><i class="p2"></i><i class="p3"></i><i class="p3"></i>
+              <i class="p1"></i><i class="p1"></i><i class="p2"></i><i class="p3"></i><i class="p3"></i>
+            </span>
+            <div class="row-main">
+              <div class="row-title-line">
+                <span class="row-title">SETA-Env 原始种子逆向分析：SETA 的设计特点与 BETTA 筛选方案反思</span>
+                <span class="badge-live">已上线</span>
+              </div>
+              <p class="row-desc">精准反查 SETA-Env 2,486 个任务的 Stack Exchange 原帖与 Kaggle 链接，揭示初版 Stage 0a 30.3%–34.9% 误杀率，给出 6 个完整反例与下一版 envgen 校准方案。</p>
+              <div class="row-tags">
+                <span class="row-tag">analysis</span>
+                <span class="row-tag">SETA-Env</span>
+                <span class="row-tag">Stage 0a / 0b</span>
+              </div>
+            </div>
+            <div class="row-meta">
+              <span class="row-date">更新于 2026-12-03</span>
+              <span class="row-arrow" aria-hidden="true">→</span>
+            </div>
+          </a>
+        </li>
+      </ul>
+
+      <nav class="context-nav" aria-label="跨项目导览">
+        <div class="context-links">
+          <span class="ctx-label">全站空间</span>
+          <a class="ctx-pill" href="/">↑ 返回首页</a>
+          <a class="ctx-pill" href="/betta/analysis/">analysis/ 子目录</a>
+        </div>
+        <div class="context-links">
+          <span class="ctx-label">关联页面</span>
+          <a class="ctx-pill" href="/mart/">MART 研究时间线 →</a>
+          <a class="ctx-pill" href="/notes/training-batches/">Batch 完全图解 →</a>
+        </div>
+      </nav>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span class="footer-brand">
+        <span class="footer-flake" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <g><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+            <g transform="rotate(60 12 12)"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+            <g transform="rotate(120 12 12)"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+          </svg>
+        </span>
+        <span>© 2026 proudsnow傲雪 · BETTA</span>
+      </span>
+      <div class="footer-links">
+        <a href="/betta/analysis/">/betta/analysis/</a>
+        <a href="/mart/">/mart/</a>
+        <a href="/">首页</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    const root = document.documentElement;
+    const themeToggle = document.getElementById("themeToggle");
+    const themeIcon = document.getElementById("themeIcon");
+    let saved = null;
+    try { saved = localStorage.getItem("ps_theme"); } catch (_) {}
+    let currentTheme = saved === "dark" || saved === "light" ? saved : "light";
+
+    function applyTheme(theme) {
+      currentTheme = theme;
+      root.setAttribute("data-theme", theme);
+      if (theme === "dark") {
+        themeIcon.innerHTML =
+          '<circle cx="12" cy="12" r="4"></circle>' +
+          '<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>';
+      } else {
+        themeIcon.innerHTML =
+          '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+      }
+    }
+
+    applyTheme(currentTheme);
+    themeToggle.addEventListener("click", () => {
+      const next = currentTheme === "dark" ? "light" : "dark";
+      try { localStorage.setItem("ps_theme", next); } catch (_) {}
+      applyTheme(next);
+    });
+  })();
+  </script>
+</body>
+</html>
