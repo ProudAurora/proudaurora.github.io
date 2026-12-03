@@ -146,24 +146,33 @@ function renderHeader(site, phases, totalEvents) {
       : "";
 
   return `
-    <header class="page-head">
-      <div class="head-top">
-        <div>
-          <h1>${site.title}</h1>
-          <p class="subtitle">${site.subtitle}</p>
+    <section class="hero-wrap">
+      <div class="container page-head">
+        <div class="kicker">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <g><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+            <g transform="rotate(60 12 12)"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+            <g transform="rotate(120 12 12)"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+          </svg>
+          <span>RESEARCH TIMELINE · AGENTIC RL</span>
         </div>
-        <div class="head-controls">
-          <button class="btn" id="densityBtn" type="button" title="切换精简视图/完整数据表">仅看要点</button>
-          <button class="btn" id="themeBtn" type="button" title="切换明暗主题">深色模式</button>
+        <div class="head-top">
+          <div>
+            <h1>${site.title}</h1>
+            <p class="subtitle">${site.subtitle}</p>
+          </div>
+          <div class="head-controls">
+            <button class="btn" id="densityBtn" type="button" title="切换精简视图/完整数据表">仅看要点</button>
+          </div>
+        </div>
+        <div class="meta-strip">
+          <span>周期：${escapeHtml(meta.period || "")}</span>
+          <span>跨度：${escapeHtml(meta.spanDays ?? "")} 天 · ${phases.length} 大阶段 · ${totalEvents} 个关键节点</span>
+          <span>基准：${escapeHtml(benchmarks)}</span>
+          ${liveSpan}
         </div>
       </div>
-      <div class="meta-strip">
-        <span>周期：${escapeHtml(meta.period || "")}</span>
-        <span>跨度：${escapeHtml(meta.spanDays ?? "")} 天 · ${phases.length} 大阶段 · ${totalEvents} 个关键节点</span>
-        <span>基准：${escapeHtml(benchmarks)}</span>
-        ${liveSpan}
-      </div>
-    </header>`;
+    </section>`;
 }
 
 function renderEvolution(evolution) {
@@ -178,13 +187,13 @@ function renderEvolution(evolution) {
       </div>`
     )
     .join("");
-  return `<div class="overview-grid">${cards}</div>`;
+  return `<div class="overview-grid" id="overview">${cards}</div>`;
 }
 
 function renderLeaderboard(leaderboard) {
   const openAttr = leaderboard.defaultOpen ? " open" : "";
   return `
-    <details class="snapshot"${openAttr}>
+    <details class="snapshot" id="leaderboard"${openAttr}>
       <summary>
         <span>${leaderboard.title}</span>
         <span class="hint">${escapeHtml(leaderboard.hint || "点击展开 / 收起对照总表")}</span>
@@ -258,9 +267,20 @@ function renderLessons(lessons) {
 function renderFooter(footer) {
   if (!footer) return "";
   return `
-    <footer>
-      <span>${footer.leftHtml || ""}</span>
-      <span>${footer.rightHtml || ""}</span>
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span class="footer-brand">
+          <span class="footer-flake" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <g><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+              <g transform="rotate(60 12 12)"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+              <g transform="rotate(120 12 12)"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M9.8 5.6 L12 7.7 L14.2 5.6 M9.8 18.4 L12 16.3 L14.2 18.4"></path></g>
+            </svg>
+          </span>
+          <span>${footer.leftHtml || ""}</span>
+        </span>
+        <span class="footer-right">${footer.rightHtml || ""}</span>
+      </div>
     </footer>`;
 }
 
@@ -270,6 +290,7 @@ export function renderPage({ site, leaderboard, lessons, phases }) {
 
   return [
     renderHeader(site, phases, totalEvents),
+    '<div class="container wrap">',
     renderEvolution(site.evolution),
     renderLeaderboard(leaderboard),
     renderToolbar(site, phases),
@@ -279,6 +300,7 @@ export function renderPage({ site, leaderboard, lessons, phases }) {
       <button class="btn" id="resetFiltersBtn" type="button">重置全部筛选</button>
     </div>`,
     renderLessons(lessons),
+    "</div>",
     renderFooter(site.footer),
   ].join("\n");
 }

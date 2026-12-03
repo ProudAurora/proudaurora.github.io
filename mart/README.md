@@ -6,7 +6,7 @@
 
 ```text
 mart/
-├── index.html          # 精简入口壳（约 35 行）
+├── index.html          # 精简入口壳（含统一顶栏与主题防闪烁脚本）
 ├── README.md           # 本维护说明
 ├── assets/
 │   ├── styles.css      # 全部样式（含响应式移动端卡片表格、明暗主题与扩展块）

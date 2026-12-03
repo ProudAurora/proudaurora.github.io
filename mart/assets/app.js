@@ -18,35 +18,57 @@ function renderLoadError(appEl, err) {
     : `<p>请确认 <code>mart/data/</code> 下的 JSON 文件格式正确且可访问。</p>`;
 
   appEl.innerHTML = `
-    <div class="state-panel state-error">
-      <h2>时间线数据加载失败</h2>
-      <p>错误信息：<code>${escapeHtml(err && err.message ? err.message : String(err))}</code></p>
-      ${hint}
+    <div class="container wrap">
+      <div class="state-panel state-error">
+        <h2>时间线数据加载失败</h2>
+        <p>错误信息：<code>${escapeHtml(err && err.message ? err.message : String(err))}</code></p>
+        ${hint}
+      </div>
     </div>`;
 }
 
-function setupThemeToggle(themeBtn) {
+function setupThemeToggle() {
   const root = document.documentElement;
-  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const themeToggle = document.getElementById("themeToggle");
+  const themeIcon = document.getElementById("themeIcon");
+
+  let saved = null;
+  try {
+    saved = localStorage.getItem("ps_theme") || localStorage.getItem("mart_theme");
+  } catch (_) {
+    // Ignore storage errors in restricted browsing modes
+  }
   const currentAttr = root.getAttribute("data-theme");
   let theme = currentAttr === "dark" || currentAttr === "light"
     ? currentAttr
-    : (prefersDark ? "dark" : "light");
+    : (saved === "dark" || saved === "light" ? saved : "light");
 
-  const updateBtn = () => {
-    themeBtn.textContent = theme === "dark" ? "浅色模式" : "深色模式";
+  const applyTheme = (nextTheme) => {
+    theme = nextTheme;
+    root.setAttribute("data-theme", nextTheme);
+    if (!themeIcon) return;
+    if (nextTheme === "dark") {
+      themeIcon.innerHTML =
+        '<circle cx="12" cy="12" r="4"></circle>' +
+        '<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>';
+    } else {
+      themeIcon.innerHTML =
+        '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+    }
   };
-  updateBtn();
 
-  themeBtn.addEventListener("click", () => {
-    theme = theme === "dark" ? "light" : "dark";
-    root.setAttribute("data-theme", theme);
+  applyTheme(theme);
+
+  if (!themeToggle) return;
+  themeToggle.addEventListener("click", () => {
+    const next = theme === "dark" ? "light" : "dark";
+    applyTheme(next);
     try {
-      localStorage.setItem("mart_theme", theme);
+      localStorage.setItem("ps_theme", next);
+      localStorage.removeItem("mart_theme");
     } catch (_) {
       // Ignore storage errors in restricted browsing modes
     }
-    updateBtn();
   });
 }
 
@@ -228,10 +250,12 @@ async function init() {
       phaseKeys.map((key) => fetchJson(`../data/phases/${key}.json`))
     );
 
-    document.title = site.pageTitle || site.title || document.title;
+    const baseTitle = site.pageTitle || site.title || document.title;
+    document.title = baseTitle.includes("proudsnow")
+      ? baseTitle
+      : `${baseTitle} · proudsnow傲雪`;
     appEl.innerHTML = renderPage({ site, leaderboard, lessons, phases });
 
-    setupThemeToggle(document.getElementById("themeBtn"));
     setupDensityToggle(document.getElementById("densityBtn"));
     setupFilters(site);
     setupBackToNav(document.querySelector(".toolbar"), document.getElementById("backNavBtn"));
@@ -242,4 +266,5 @@ async function init() {
   }
 }
 
+setupThemeToggle();
 init();

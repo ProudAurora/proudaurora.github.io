@@ -1,37 +1,84 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MART / agentic_credit 完整研究时间线（2026-09 ～ 2026-12）</title>
-<script>
-(function () {
-  try {
-    var saved = localStorage.getItem("mart_theme");
-    if (saved === "light" || saved === "dark") {
-      document.documentElement.setAttribute("data-theme", saved);
-    }
-  } catch (e) {}
-})();
-</script>
-<link rel="stylesheet" href="./assets/styles.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>MART / agentic_credit 完整研究时间线 · proudsnow傲雪</title>
+  <meta name="description" content="多步稀疏终局奖励 Agentic RL 的信用分配演进全记录：从合成 MDP 到 SearchQA / ALFWorld / WebShop，涵盖每次现象、排雷、反转与架构迭代。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23f6f8fa'/%3E%3Cg fill='none' stroke='%234a6b8a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg%3E%3Cline x1='12' y1='3' x2='12' y2='21'/%3E%3Cpath d='M9.7 5.3 L12 7.5 L14.3 5.3 M9.7 18.7 L12 16.5 L14.3 18.7'/%3E%3C/g%3E%3Cg transform='rotate(60 12 12)'%3E%3Cline x1='12' y1='3' x2='12' y2='21'/%3E%3Cpath d='M9.7 5.3 L12 7.5 L14.3 5.3 M9.7 18.7 L12 16.5 L14.3 18.7'/%3E%3C/g%3E%3Cg transform='rotate(120 12 12)'%3E%3Cline x1='12' y1='3' x2='12' y2='21'/%3E%3Cpath d='M9.7 5.3 L12 7.5 L14.3 5.3 M9.7 18.7 L12 16.5 L14.3 18.7'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%23f6f8fa'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=Noto+Serif+SC:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("ps_theme") || localStorage.getItem("mart_theme");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./assets/styles.css" />
 </head>
 <body>
-<div class="wrap" id="app">
-  <div class="state-panel">正在加载研究时间线数据…</div>
-</div>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-wrap">
+        <a class="brand" href="/" aria-label="返回 proudsnow傲雪 主页">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <g><line x1="12" y1="2.8" x2="12" y2="21.2"></line><path d="M9.7 5.2 L12 7.4 L14.3 5.2 M9.7 18.8 L12 16.6 L14.3 18.8"></path></g>
+              <g transform="rotate(60 12 12)"><line x1="12" y1="2.8" x2="12" y2="21.2"></line><path d="M9.7 5.2 L12 7.4 L14.3 5.2 M9.7 18.8 L12 16.6 L14.3 18.8"></path></g>
+              <g transform="rotate(120 12 12)"><line x1="12" y1="2.8" x2="12" y2="21.2"></line><path d="M9.7 5.2 L12 7.4 L14.3 5.2 M9.7 18.8 L12 16.6 L14.3 18.8"></path></g>
+              <circle cx="12" cy="12" r="1.45" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"></circle>
+            </svg>
+          </span>
+          <span>proudsnow傲雪</span>
+        </a>
+        <span class="crumb-sep" aria-hidden="true">/</span>
+        <span class="crumb-path" aria-current="page">mart</span>
+        <a class="crumb-back" href="/" aria-label="返回首页">← 首页</a>
+      </div>
 
-<noscript>
-  <div class="wrap">
-    <div class="state-panel state-error">
-      <h2>需要启用 JavaScript</h2>
-      <p>当前页面已重构为模块化数据驱动架构，请启用浏览器 JavaScript 以加载时间线内容。</p>
+      <div class="nav-right">
+        <nav class="nav-links" aria-label="页内导航">
+          <a href="#overview">演进概览</a>
+          <a href="#leaderboard">成绩总表</a>
+          <a href="#timelineContainer">研究时间线</a>
+          <a href="#lessons">排雷教训</a>
+        </nav>
+        <div class="header-actions">
+          <a class="icon-btn" href="https://github.com/ProudAurora" target="_blank" rel="noopener noreferrer" title="GitHub @ProudAurora" aria-label="GitHub">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
+            </svg>
+          </a>
+          <button class="icon-btn" id="themeToggle" type="button" title="切换浅色/深色主题" aria-label="切换主题">
+            <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+          </button>
+        </div>
+      </div>
     </div>
-  </div>
-</noscript>
+  </header>
 
-<button class="back-nav-btn" id="backNavBtn" type="button" aria-label="回到目录与筛选">↑ 目录 / 筛选</button>
+  <main id="app">
+    <div class="container wrap">
+      <div class="state-panel">正在加载研究时间线数据…</div>
+    </div>
+  </main>
 
-<script type="module" src="./assets/app.js"></script>
+  <noscript>
+    <div class="container wrap">
+      <div class="state-panel state-error">
+        <h2>需要启用 JavaScript</h2>
+        <p>当前页面已重构为模块化数据驱动架构，请启用浏览器 JavaScript 以加载时间线内容。</p>
+      </div>
+    </div>
+  </noscript>
+
+  <button class="back-nav-btn" id="backNavBtn" type="button" aria-label="回到目录与筛选">↑ 目录 / 筛选</button>
+
+  <script type="module" src="./assets/app.js"></script>
 </body>
 </html>
